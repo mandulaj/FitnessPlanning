@@ -421,6 +421,7 @@ function render() {
   $('#undo').disabled = !undoLog.undo.length;
   $('#redo').disabled = !undoLog.redo.length;
   renderNextRace();
+  if ($('#settings').open) renderSettings();
   if ($('#races').open && !quiet) renderRaces();
   $('#month').hidden = !month;
   $('.palette').hidden = $('.layout').hidden = month;

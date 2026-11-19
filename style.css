@@ -10,22 +10,22 @@
   --warn-bg: #fff7e6;
   --hard: #e5484d;
   --radius: 8px;
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101216;
-    --surface: #181b21;
-    --surface-2: #20242c;
-    --ink: #eceef2;
-    --muted: #98a2b3;
-    --line: #2c313b;
-    --accent: #6ea8fe;
-    --warn: #f5a524;
-    --warn-bg: #2b2212;
-    --hard: #ff6b6f;
-  }
+/* Dark theme. The data-theme attribute is set by the script in index.html (System follows the OS). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101216;
+  --surface: #181b21;
+  --surface-2: #20242c;
+  --ink: #eceef2;
+  --muted: #98a2b3;
+  --line: #2c313b;
+  --accent: #6ea8fe;
+  --warn: #f5a524;
+  --warn-bg: #2b2212;
+  --hard: #ff6b6f;
 }
 
 * { box-sizing: border-box; }
@@ -535,6 +535,17 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .date-field .date-native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .plan-form-fields .date-field .date-text { width: 100%; }
 .plan-form-fields .date-field { width: 100%; }
+
+/* ---------- settings ---------- */
+#settings { width: min(560px, calc(100vw - 24px)); }
+#settings h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+#settings h3:first-of-type { margin-top: 4px; }
+#settings .seg-control { max-width: 320px; }
+#settings .check { display: flex; margin: 4px 0; }
+#settings .sport-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; }
+#settings .muted-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+#settings .actions { margin-top: 6px; }
+.gear { font-size: 17px; line-height: 1; padding: 4px 9px; }
 
 /* ---------- storage status ---------- */
 .storage-chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -129,6 +129,7 @@ initHeader();
 initEditor();
 initManager();
 initRaces();
+initSettings();
 initMonthDrag();
 initStorage();
 initCollapse();

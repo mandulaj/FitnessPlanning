@@ -3,7 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Training Week</title>
+  <title>Training plan</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <script>
+    // Theme before first paint: 'light' | 'dark' | 'system' (follows the OS). Kept per browser.
+    (function () {
+      var pref = 'system';
+      try { pref = localStorage.getItem('fitnessplan.theme') || 'system'; } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
   <link rel="stylesheet" href="colors.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -30,7 +40,6 @@
       <span id="hiddenNote" class="hidden-note" hidden></span>
     </div>
     <div class="tools">
-      <label class="check"><input type="checkbox" id="incOpt"> Count optional</label>
       <button id="resetWeek">Reset to template</button>
       <button id="copyWeek" title="Copy the sessions of this week">Copy week</button>
       <button id="pasteWeek" disabled>Paste</button>
@@ -40,9 +49,7 @@
       <button id="plansBtn">Plans…</button>
       <button id="racesBtn">Races…</button>
       <button id="storageChip" class="storage-chip plain" title="Storage and history">Browser only</button>
-      <button id="export" title="Download everything: templates, weeks, settings">Backup</button>
-      <button id="import" title="Replace everything from a backup file">Restore</button>
-      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button id="settingsBtn" class="gear" title="Settings" aria-label="Settings">⚙</button>
     </div>
   </header>
 
@@ -189,6 +196,41 @@
     </div>
   </dialog>
 
+  <dialog id="settings">
+    <h2>Settings</h2>
+
+    <h3>Appearance</h3>
+    <fieldset class="seg-control" id="themePick">
+      <legend>Theme</legend>
+      <label><input type="radio" name="theme" value="system"><span>System</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+    </fieldset>
+
+    <h3>Counting</h3>
+    <label class="check"><input type="checkbox" id="incOpt"> Count optional sessions in totals, goals and suggestions</label>
+    <p class="goal-note">Sports left out of weekly time (total, share, time goal). Their sessions still count as sessions.</p>
+    <div id="noTimeSports" class="sport-checks"></div>
+
+    <h3>Suggestions</h3>
+    <p class="goal-note" id="mutedNote"></p>
+    <ul id="mutedList" class="muted-list"></ul>
+
+    <h3>Data</h3>
+    <p class="goal-note">Backup holds everything: templates, plans, weeks, races, settings. Restore replaces everything with a backup file.</p>
+    <div class="actions">
+      <button type="button" id="export">Backup</button>
+      <button type="button" id="import">Restore…</button>
+      <button type="button" id="settingsStorage">Storage and history…</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="actions">
+      <span class="spacer"></span>
+      <button type="button" id="settingsClose" class="primary">Close</button>
+    </div>
+  </dialog>
+
   <dialog id="storage">
     <h2>Storage</h2>
     <div id="storageWhere"></div>
@@ -229,6 +271,7 @@
   <script src="js/app/side.js"></script>
   <script src="js/app/dialogs.js"></script>
   <script src="js/app/plans.js"></script>
+  <script src="js/app/settings.js"></script>
   <script src="js/app/main.js"></script>
 </body>
 </html>

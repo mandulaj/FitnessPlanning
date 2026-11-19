@@ -263,4 +263,61 @@ test('a sport can be left out of weekly time', async () => {
   assert.equal(await tile('Total time'), '17:35 h');
 });
 
+test('settings: theme can be forced or follow the system, and is remembered', async () => {
+  await page.fresh();
+  const theme = () => page.ev(`document.documentElement.dataset.theme + ' ' + getComputedStyle(document.body).backgroundColor`);
+  const systemDark = (on) => page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: on ? 'dark' : 'light' }] }).then(() => page.wait());
+  await systemDark(false);
+  const light = await theme();
+  assert.match(light, /^light /);
+  await systemDark(true);
+  const dark = await theme();
+  assert.match(dark, /^dark /, 'System follows the OS');
+  assert.notEqual(dark.split(' ').slice(1).join(' '), light.split(' ').slice(1).join(' '), 'colours really change');
+
+  await page.click('#settingsBtn');
+  assert.equal(await page.ev(`document.querySelector('input[name=theme]:checked').value`), 'system');
+  await page.ev(`document.querySelector('input[name=theme][value=light]').click()`);
+  await page.wait();
+  assert.match(await theme(), /^light /, 'Light wins over a dark OS');
+  await page.reload();
+  assert.match(await theme(), /^light /, 'remembered after reload');
+  await systemDark(false);
+  await page.click('#settingsBtn');
+  await page.ev(`document.querySelector('input[name=theme][value=dark]').click()`);
+  await page.wait();
+  assert.match(await theme(), /^dark /, 'Dark wins over a light OS');
+  await page.ev(`document.querySelector('input[name=theme][value=system]').click()`);
+  await page.wait();
+  assert.match(await theme(), /^light /);
+  assert.equal(await page.ev(`localStorage.getItem('fitnessplan.theme')`), null, 'System leaves no stored override');
+});
+
+test('settings: counting options, muted suggestions and backup live in the dialog', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  assert.equal(await page.count('.top #incOpt, .top #export, .top #import'), 0, 'moved out of the header');
+  const tile = (label) => page.ev(`[...document.querySelectorAll('#tiles .tile')].find((t) => t.querySelector('.k').textContent === ${JSON.stringify(label)}).querySelector('.v').textContent`);
+  await page.click('#settingsBtn');
+  assert.equal(await page.count('#settings #export, #settings #import, #settings #settingsStorage'), 3);
+  await page.click('#incOpt');
+  assert.equal(await tile('Sessions'), '16', 'optional sessions counted (12 fixed + 4 optional)');
+  await page.click('#incOpt');
+  await page.ev(`[...document.querySelectorAll('#noTimeSports label')].find((l) => l.textContent === 'Dancing').querySelector('input').click()`);
+  await page.wait();
+  assert.equal(await tile('Total time'), '13:05 h');
+  assert.equal(await page.text('#mutedNote'), 'No muted suggestions. Use “Mute” on a suggestion to hide that kind everywhere.');
+  await page.click('#settingsClose');
+
+  await page.ev(`[...document.querySelectorAll('#warnings li')].find((l) => /back-to-back/.test(l.textContent)).querySelector('.w-actions .link').click()`);
+  await page.wait();
+  await page.click('#settingsBtn');
+  assert.deepEqual(await page.texts('#mutedList button'), ['Hard sessions back-to-back ×']);
+  await page.click('#mutedList button');
+  assert.deepEqual((await page.state()).settings.mutedRules, []);
+  await page.ev(`document.querySelector('#settingsStorage').click()`);
+  await page.wait();
+  assert.equal(await page.ev(`document.querySelector('#storage').open && !document.querySelector('#settings').open`), true);
+});
+
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

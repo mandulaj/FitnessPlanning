@@ -46,8 +46,7 @@
   --load-rest: #E3E5EA;        /* rest / easy day, and what light training days fade towards */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --load-rest: #2A2E37;
-  }
+/* Dark theme. The data-theme attribute is set by the script in index.html (System follows the OS). */
+:root[data-theme="dark"] {
+  --load-rest: #2A2E37;
 }
