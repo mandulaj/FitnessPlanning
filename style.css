@@ -247,6 +247,7 @@ select, input[type="text"] {
 .act.rest { background: var(--surface-2); color: var(--muted); }
 .act.dragging { opacity: 0.35; }
 .act.hl { box-shadow: 0 0 0 2px var(--warn); }
+.race-tag.hl { box-shadow: 0 0 0 2px var(--warn); background: color-mix(in srgb, var(--c) 60%, var(--surface)); }
 
 .act-top { display: flex; align-items: center; gap: 6px; }
 .act-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }

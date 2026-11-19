@@ -95,7 +95,7 @@ function renderGrid(list, warnings) {
         h('span', {}, name),
         d === todayIndex && h('span', { class: 'today-tag' }, 'Today'),
         !editingTpl && h('span', { class: 'ddate' }, dayMonth(Store.addDays(cursor, d))),
-        !editingTpl && racesOn(Store.addDays(cursor, d)).map((r) => h('span', { class: 'race-tag', style: `--c:${raceCat(r).color}`, title: raceTitle(r) }, raceLabel(r))))
+        !editingTpl && racesOn(Store.addDays(cursor, d)).map((r) => h('span', { class: 'race-tag', 'data-race': r.id, style: `--c:${raceCat(r).color}`, title: raceTitle(r) }, raceLabel(r))))
     );
   });
 

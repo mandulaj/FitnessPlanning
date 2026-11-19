@@ -11,7 +11,7 @@
 //   stats,       // weekly totals: hours, runKm, swimM, bikeKm, elevM, ...
 //   previous,    // [{ type, stats, planned }] newest first, up to 4 weeks back
 //   planned,     // true when the user picked a template for this week or edited it
-//   races,       // [{ name, priority: 'A'|'B'|'C', offset }] offset = days from this week's Monday
+//   races,       // [{ id, name, priority: 'A'|'B'|'C', offset }] offset = days from this week's Monday
 // }
 
 const Rules = (function () {
@@ -33,11 +33,14 @@ const Rules = (function () {
 
     const out = [];
     const seen = new Set();
+    // `extra` tells apart several warnings of one rule: a goal id, or the race the warning is about.
     const add = (rule, category, level, ids, message, source, extra) => {
-      const key = rule + ':' + (extra ? extra + ':' : '') + [...ids].sort().join(',');
+      const race = extra && typeof extra === 'object' ? extra : null;
+      const tag = race ? race.name : extra;
+      const key = rule + ':' + (tag ? tag + ':' : '') + [...ids].sort().join(',');
       if (seen.has(key)) return;
       seen.add(key);
-      out.push({ key, rule, category, level, ids, message, source: G.sources[source] || '', links: (G.links && G.links[source]) || [] });
+      out.push({ key, rule, category, level, ids, raceId: race ? race.id : undefined, message, source: G.sources[source] || '', links: (G.links && G.links[source]) || [] });
     };
 
     const real = (ctx.acts || []).filter((a) => a.sport !== 'rest').sort(bySlot);
@@ -196,18 +199,18 @@ const Rules = (function () {
       const inWeek = race.offset >= 0 && race.offset <= 6;
 
       if (inWeek && important && type !== 'race') {
-        add('race-week-type', 'Race', 'hint', [], `${race.priority} race ${race.name} is on ${DAY[race.offset]}, but this is a ${typeLabel} week.`, 'race', race.name);
+        add('race-week-type', 'Race', 'hint', [], `${race.priority} race ${race.name} is on ${DAY[race.offset]}, but this is a ${typeLabel} week.`, 'race', race);
       }
 
       if (important) {
         const before = (a) => race.offset - a.day >= 1 && race.offset - a.day <= G.preRaceDays;
         const heavy = real.filter((a) => before(a) && (a.intensity === 'hard' || (a.durationMin || 0) >= G.longMin));
         if (heavy.length) {
-          add('pre-race-hard', 'Race', 'warn', heavy.map((a) => a.id), `Hard or long session within ${G.preRaceDays} days of ${race.name}: ${heavy.map((a) => `${DAY[a.day]} ${name(a)}`).join(', ')}.`, 'race', race.name);
+          add('pre-race-hard', 'Race', 'warn', heavy.map((a) => a.id), `Hard or long session within ${G.preRaceDays} days of ${race.name}: ${heavy.map((a) => `${DAY[a.day]} ${name(a)}`).join(', ')}.`, 'race', race);
         }
         const lifting = real.filter((a) => before(a) && a.sport === 'strength' && a.intensity !== 'easy');
         if (lifting.length) {
-          add('pre-race-strength', 'Race', 'hint', lifting.map((a) => a.id), `Strength session within ${G.preRaceDays} days of ${race.name}: ${lifting.map((a) => `${DAY[a.day]} ${name(a)}`).join(', ')}.`, 'race', race.name);
+          add('pre-race-strength', 'Race', 'hint', lifting.map((a) => a.id), `Strength session within ${G.preRaceDays} days of ${race.name}: ${lifting.map((a) => `${DAY[a.day]} ${name(a)}`).join(', ')}.`, 'race', race);
         }
       }
 
@@ -219,13 +222,13 @@ const Rules = (function () {
         if (expected >= 1) {
           const cut = 1 - before / expected;
           if (cut < G.taper.min) {
-            add('taper-volume', 'Race', 'hint', [], `Volume before ${race.name} is ${cut > 0 ? pct(cut) + ' below' : pct(-cut) + ' above'} recent weeks (${num(before)} h in ${race.offset} days); a taper usually cuts 40–60%.`, 'taper', race.name);
+            add('taper-volume', 'Race', 'hint', [], `Volume before ${race.name} is ${cut > 0 ? pct(cut) + ' below' : pct(-cut) + ' above'} recent weeks (${num(before)} h in ${race.offset} days); a taper usually cuts 40–60%.`, 'taper', race);
           }
         }
       }
 
       if (race.priority === 'A' && race.offset < 0 && race.offset >= -7 && type !== 'transition' && hard.length) {
-        add('post-race', 'Race', 'hint', hard.map((a) => a.id), `${race.name} was last week: ${hard.length} hard session${hard.length === 1 ? '' : 's'} planned in a ${typeLabel} week. Consider a transition week.`, 'race', race.name);
+        add('post-race', 'Race', 'hint', hard.map((a) => a.id), `${race.name} was last week: ${hard.length} hard session${hard.length === 1 ? '' : 's'} planned in a ${typeLabel} week. Consider a transition week.`, 'race', race);
       }
     }
 

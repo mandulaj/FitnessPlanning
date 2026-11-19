@@ -244,9 +244,12 @@ function donut(parts, centerText) {
 
 function renderWarnings(warnings, dismissedCount) {
   const key = viewKey();
-  const setHighlight = (ids, on) => {
-    for (const id of ids) {
-      const el = document.querySelector(`.act[data-id="${id}"]`);
+  // Hovering a suggestion marks what it is about: the sessions, and the race where there is one.
+  const setHighlight = (w, on) => {
+    const marks = w.ids.map((id) => `.act[data-id="${id}"]`);
+    if (w.raceId) marks.push(`.race-tag[data-race="${w.raceId}"]`);
+    for (const selector of marks) {
+      const el = document.querySelector(selector);
       if (el) el.classList.toggle('hl', on);
     }
   };
@@ -258,7 +261,7 @@ function renderWarnings(warnings, dismissedCount) {
       items.push(h('li', { class: 'cat', style: `--c:var(--cat-${category.toLowerCase()})` }, h('i', {}), category));
     }
     items.push(
-      h('li', { class: w.level, style: `--c:var(--cat-${w.category.toLowerCase()})`, onmouseenter: () => setHighlight(w.ids, true), onmouseleave: () => setHighlight(w.ids, false) },
+      h('li', { class: w.level, style: `--c:var(--cat-${w.category.toLowerCase()})`, onmouseenter: () => setHighlight(w, true), onmouseleave: () => setHighlight(w, false) },
         h('div', { class: 'w-body' },
           w.level === 'warn' && h('span', { class: 'w-badge', 'aria-label': 'Important' }, '!'),
           h('span', {}, w.message),

@@ -218,4 +218,23 @@ test('header chip shows the next A race, earlier races in its tooltip', async ()
   assert.match(await page.ev(`document.querySelector('#nextRace').title`), /Before it: Parkrun \(C, \d{4}\/\d\d\/\d\d\)/);
 });
 
+test('hovering a race suggestion highlights the race as well as the sessions', async () => {
+  await page.seed(`(s) => { const d = (n) => ${dayExpr('n')}; s.races = [{ id: 'r1', name: 'Adamello', date: d(6), priority: 'A', category: 'skimo' }];
+    s.weekMeta[Store.weekKey(new Date())] = { templateId: s.templates.find((t) => t.name === 'Base Running').id }; }`);
+  const card = `[...document.querySelectorAll('#warnings li')].find((l) => /Hard or long session within 2 days of Adamello/.test(l.textContent))`;
+  const marked = () => page.ev(`[document.querySelectorAll('.act.hl').length, document.querySelectorAll('.race-tag.hl').length]`);
+  assert.deepEqual(await marked(), [0, 0]);
+  await page.ev(`${card}.dispatchEvent(new MouseEvent('mouseenter'))`);
+  const [sessions, races] = await marked();
+  assert.ok(sessions >= 1, 'sessions marked');
+  assert.equal(races, 1, 'race marked');
+  await page.ev(`${card}.dispatchEvent(new MouseEvent('mouseleave'))`);
+  assert.deepEqual(await marked(), [0, 0]);
+  // A suggestion about the race only (wrong week type) marks just the race.
+  const typeCard = `[...document.querySelectorAll('#warnings li')].find((l) => /A race Adamello is on Sun/.test(l.textContent))`;
+  await page.ev(`${typeCard}.dispatchEvent(new MouseEvent('mouseenter'))`);
+  assert.deepEqual(await marked(), [0, 1]);
+  await page.ev(`${typeCard}.dispatchEvent(new MouseEvent('mouseleave'))`);
+});
+
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

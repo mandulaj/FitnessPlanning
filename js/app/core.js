@@ -211,7 +211,7 @@ function ruleContext(monday) {
       return { type: weekType(k).id, stats: weekStats(weekList(k)), planned: weekPlanned(k) };
     }),
     races: state.races
-      .map((r) => ({ name: r.name, priority: r.priority, offset: dayDiff(raceDate(r), monday) }))
+      .map((r) => ({ id: r.id, name: r.name, priority: r.priority, offset: dayDiff(raceDate(r), monday) }))
       .filter((r) => r.offset >= -7 && r.offset <= 8),
   };
 }
