@@ -1,0 +1,10 @@
+{
+  "name": "fitness-planning",
+  "private": true,
+  "description": "Weekly and monthly training planner. Static page: open index.html.",
+  "scripts": {
+    "test": "node --test tests/unit/ tests/e2e/",
+    "test:unit": "node --test tests/unit/",
+    "test:e2e": "node --test tests/e2e/"
+  }
+}

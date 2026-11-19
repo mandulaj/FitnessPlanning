@@ -1,0 +1,171 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { launch, el } = require('../browser');
+
+let browser, page;
+test.before(async () => { browser = await launch(); page = await browser.page(); });
+test.after(async () => { await browser.close(); });
+
+const header = () => page.ev(`document.querySelector('#weekStatus').textContent + ' | ' + document.querySelectorAll('.act').length`);
+const titles = (day, segment) => page.ev(`[...${el.cell(day, segment)}.querySelectorAll('.act-title')].map((e) => e.textContent)`);
+const useTemplate = (name) => page.choose(`document.querySelector('#weekTpl')`, name);
+
+test('a week is empty until something is assigned', async () => {
+  await page.fresh();
+  assert.equal(await header(), 'Unplanned week · empty | 0');
+  assert.deepEqual(await page.texts('#warnings li'), ['Nothing to flag.']);
+});
+
+test('picking a type assigns the matching template; clearing empties the week', async () => {
+  await page.fresh();
+  await page.set('#weekType', 'build');
+  assert.equal(await header(), 'Build week · follows Build | 17');
+  await page.set('#weekTpl', '');
+  assert.equal(await header(), 'Unplanned week · empty | 0');
+});
+
+test('drag moves a session and detaches the week from its template', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.drag(el.session('Intervals'), el.cell(3, 0));
+  assert.deepEqual(await titles(3, 0), ['Intervals']);
+  assert.deepEqual(await titles(1, 3), ['Dancing class']);
+  assert.match(await header(), /customised from Base Running/);
+  await page.reload();
+  assert.deepEqual(await titles(3, 0), ['Intervals'], 'survives reload');
+});
+
+test('dropping a session back where it was changes nothing', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.drag(el.session('Uetliberg'), el.cell(4, 1));
+  assert.match(await header(), /follows Base Running/);
+});
+
+test('palette chip creates a session and opens the editor', async () => {
+  await page.fresh();
+  await page.drag(el.chip('cycling'), el.cell(2, 1));
+  assert.equal(await page.ev(`document.querySelector('#editor').open`), true);
+  await page.ev(`document.querySelector('#f-distance').value = 40; document.querySelector('#f-title').value = 'Easy spin'; document.querySelector('#f-time').value = '7.30'; document.querySelector('#editorForm').requestSubmit()`);
+  await page.wait();
+  assert.deepEqual(await titles(2, 1), ['Easy spin']);
+  assert.equal(await page.text('.act-meta'), '07:30 · 40 km · 1:30 h');
+  assert.equal(await header(), 'Unplanned week · own sessions | 1');
+  const tiles = await page.texts('#tiles .tile');
+  assert.ok(tiles.includes('40 kmBike'), tiles.join(' | '));
+});
+
+test('click opens the editor; day and segment move the session', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.pressClick(el.session('Uetliberg'));
+  assert.equal(await page.ev(`document.querySelector('#f-title').value`), 'Uetliberg');
+  await page.ev(`document.querySelector('#f-seg').value = 0; document.querySelector('#f-day').value = 5; document.querySelector('#editorForm').requestSubmit()`);
+  await page.wait();
+  assert.deepEqual(await titles(5, 0), ['Uetliberg']);
+});
+
+test('alt-drag duplicates', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.drag(el.session('Uetliberg'), el.cell(0, 0), { alt: true });
+  assert.deepEqual(await titles(0, 0), ['Uetliberg']);
+  assert.deepEqual(await titles(4, 1), ['Uetliberg']);
+});
+
+test('locked session refuses to be dragged', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.drag(`${el.cell(2, 4)}.querySelector('.act.locked')`, el.cell(5, 4));
+  assert.deepEqual(await titles(2, 4), ['Super Kondi']);
+  assert.deepEqual(await titles(5, 4), []);
+  assert.match(await header(), /follows Base Running/);
+});
+
+test('status cycles done, partial, skipped and does not detach the week', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  const button = `${el.session('Uetliberg')}.querySelector('.status-btn')`;
+  const cls = () => page.ev(`${el.session('Uetliberg')}.className`);
+  await page.ev(`${button}.click()`); assert.match(await cls(), /st-done/);
+  await page.ev(`${button}.click()`); assert.match(await cls(), /st-partial/);
+  assert.ok((await page.texts('#tiles .tile')).includes('0.5 / 12Done'));
+  await page.ev(`${button}.click()`); assert.match(await cls(), /st-skipped/);
+  await page.ev(`${button}.click()`); assert.doesNotMatch(await cls(), /st-/);
+  assert.match(await header(), /follows Base Running/);
+});
+
+test('undo and redo by keyboard', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.drag(el.session('Intervals'), el.cell(3, 0));
+  await page.key('z', 2); // Ctrl+Z
+  assert.deepEqual(await titles(3, 0), []);
+  assert.match(await header(), /follows Base Running/);
+  await page.key('z', 10); // Ctrl+Shift+Z
+  assert.deepEqual(await titles(3, 0), ['Intervals']);
+  await page.click('#undo');
+  await page.click('#undo');
+  assert.equal(await header(), 'Unplanned week · empty | 0', 'second undo takes the template away again');
+});
+
+test('suggestions: grouped, dismiss for the week, mute a kind, restore both', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  const cards = () => page.count('#warnings li:not(.cat)');
+  const before = await cards();
+  assert.ok(before >= 3);
+  assert.ok((await page.texts('#warnings li.cat')).includes('Recovery'));
+  await page.click('#warnings li .w-actions button');
+  assert.equal(await cards(), before - 1);
+  await page.ev(`document.querySelector('#warnings li .w-actions .link').click()`);
+  await page.wait();
+  assert.ok((await cards()) < before - 1);
+  assert.equal(await page.ev(`document.querySelector('#restoreDismissed').hidden || document.querySelector('#unmuteRules').hidden`), false);
+  await page.click('#unmuteRules');
+  await page.click('#restoreDismissed');
+  assert.equal(await cards(), before);
+});
+
+test('references in suggestions are real links', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  const links = await page.ev(`[...document.querySelectorAll('#warnings a')].map((a) => [a.href, a.target, a.rel])`);
+  assert.ok(links.length >= 1);
+  for (const [href, target, rel] of links) {
+    assert.match(href, /^https:\/\//);
+    assert.equal(target, '_blank');
+    assert.match(rel, /noopener/);
+  }
+});
+
+test('side panels: folded by default, tiles in three fixed rows, choice remembered', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  const folded = () => page.ev(`[...document.querySelectorAll('[data-collapse]')].map((p) => p.classList.contains('collapsed'))`);
+  assert.deepEqual(await folded(), [true, true]);
+  assert.equal(await page.text('#goalsBrief'), '4 of 6 on target'); // run 74 of 75 km and 3 hard sessions (1–2 wanted) miss
+  const rows = await page.ev(`(() => { const by = {}; for (const t of document.querySelectorAll('#tiles .tile')) { const y = Math.round(t.getBoundingClientRect().top); (by[y] = by[y] || []).push(t.querySelector('.k').textContent); } return Object.values(by).map((r) => r.join(',')); })()`);
+  assert.deepEqual(rows, ['Run,Bike,Swim', 'Sessions,Hard,Done', 'Total time,Elevation']);
+  await page.ev(`document.querySelectorAll('.collapse-btn').forEach((b) => b.click())`);
+  await page.reload();
+  assert.deepEqual(await folded(), [false, false]);
+});
+
+test('share of time: sorted biggest first in bars and pie, tooltip on hover', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.ev(`document.querySelectorAll('[data-collapse].collapsed .collapse-btn').forEach((b) => b.click())`);
+  const shares = () => page.ev(`[...document.querySelectorAll('.sport-row .pct')].map((e) => parseInt(e.textContent, 10))`);
+  const bars = await shares();
+  assert.deepEqual(bars, [...bars].sort((a, b) => b - a));
+  await page.hover(`document.querySelectorAll('.stack i')[1]`);
+  assert.match(await page.ev(`document.querySelector('.float-tip').hidden + ' ' + document.querySelector('.float-tip').textContent`), /^false Trail run.*32 km.*2 sessions/);
+  await page.ev(`${el.byText('.tabs button', 'Pie')}.click()`);
+  await page.wait();
+  assert.equal(await page.count('.donut circle'), 7);
+  assert.equal(await page.count('.sport-row .bar'), 0);
+  assert.deepEqual(await shares(), bars);
+});
+
+test('no page errors', () => { assert.deepEqual(page.errors, []); });

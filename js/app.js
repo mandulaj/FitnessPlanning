@@ -262,7 +262,10 @@
   // `keep` = true: take it as it is (it is already stored where it came from). Otherwise save it as a new change.
   function adopt(next, reason, keep) {
     if (!locked) safety(reason);
+    const rev = state.rev | 0;
     state = Store.upgrade(next);
+    // Saved as a new change: it continues this browser's save numbering, however old the copy is.
+    if (!keep) state.rev = Math.max(rev, state.rev | 0);
     locked = false;
     planCache = null;
     editingTpl = null;
@@ -2195,7 +2198,9 @@
       if (!next) return alert('This file is not a training plan backup.');
       if (!confirm('Replace everything (all templates and all weeks) with the backup file?')) return;
       safety('Before restoring a backup file');
+      const rev = state.rev | 0;
       state = Store.upgrade(next);
+      state.rev = Math.max(rev, state.rev | 0); // continue this browser's save numbering
       editingTpl = null;
       commit();
     });
