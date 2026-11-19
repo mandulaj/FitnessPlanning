@@ -79,7 +79,47 @@ function write(key, name, value) {
   else obj[k] = value;
 }
 
-const weekList = (key) => read(key, 'activities') || (weekTpl(key) ? weekTpl(key).activities : NO_SESSIONS);
+// Monday of an ISO week key such as "2026-W47".
+function mondayOfKey(key) {
+  const [year, week] = key.split('-W').map(Number);
+  return Store.addDays(Store.mondayOf(new Date(year, 0, 4)), (week - 1) * 7);
+}
+
+// How many weeks directly before this one were set to the same template (0 when the week itself
+// only follows the template without having been picked, or when progression is off).
+function progressionStep(key, tpl) {
+  if (!tpl.progression.enabled || weekMeta(key).templateId !== tpl.id) return 0;
+  let step = 0;
+  for (let m = Store.addDays(mondayOfKey(key), -7); step < 52 && weekMeta(Store.weekKey(m)).templateId === tpl.id; m = Store.addDays(m, -7)) step++;
+  return step;
+}
+const progressionFactor = (tpl, step) => Math.pow(1 + tpl.progression.pct / 100, step);
+
+// Distance step per sport group when sessions grow with the progression; time goes in 5-minute steps.
+const SCALE_ROUND = { run: 0.5, swim: 100, bike: 1 };
+
+// Sessions of a week: its own edited list, else the template's, grown by the progression when the
+// template asks for that.
+function weekList(key) {
+  const own = read(key, 'activities');
+  if (own) return own;
+  const tpl = weekTpl(key);
+  if (!tpl) return NO_SESSIONS;
+  const step = tpl.progression.scaleSessions ? progressionStep(key, tpl) : 0;
+  if (!step) return tpl.activities;
+  const factor = progressionFactor(tpl, step);
+  return tpl.activities.map((a) => {
+    const round = SCALE_ROUND[SPORT_BY_ID[a.sport].group];
+    if (!round) return a;
+    const grown = { ...a };
+    if (a.distance) grown.distance = Math.max(round, Math.round((a.distance * factor) / round) * round);
+    if (a.durationMin) grown.durationMin = Math.max(5, Math.round((a.durationMin * factor) / 5) * 5);
+    return grown;
+  });
+}
+
+// Minutes a session adds to weekly time totals: none for sports the user left out.
+const timeOf = (a) => (state.settings.noTimeSports.includes(a.sport) ? 0 : a.durationMin || 0);
 const monthMode = () => view === 'month' && !editingTpl;
 // A week belongs to the month its Thursday falls in.
 const monthOf = (monday) => { const mid = Store.addDays(monday, 3); return new Date(mid.getFullYear(), mid.getMonth(), 1); };
@@ -104,21 +144,23 @@ function setWeekType(key, typeId) {
   commit();
 }
 
-// Goals for the week starting at `monday`: template goals, scaled when the template's progression is on.
-// Progression step = number of directly preceding weeks explicitly set to the same template.
+// Goals for the week starting at `monday`: template goals, scaled when the template's progression is
+// on, then anything set for this week only on top.
 function weekGoals(monday) {
   const key = Store.weekKey(monday);
   const tpl = weekTpl(key);
-  if (!tpl) return { tpl: null, goals: {}, step: 0, factor: 1, explicit: false };
-  const explicit = weekMeta(key).templateId === tpl.id;
-  let step = 0;
-  if (tpl.progression.enabled && explicit) {
-    for (let m = Store.addDays(monday, -7); step < 52 && weekMeta(Store.weekKey(m)).templateId === tpl.id; m = Store.addDays(m, -7)) step++;
-  }
-  const factor = Math.pow(1 + tpl.progression.pct / 100, step);
+  const own = weekMeta(key).goals || {};
   const goals = {};
-  for (const g of GOALS) if (tpl.goals[g.id]) goals[g.id] = step && !g.count ? Math.round((tpl.goals[g.id] * factor) / g.round) * g.round : tpl.goals[g.id];
-  return { tpl, goals, step, factor, explicit };
+  let step = 0;
+  let factor = 1;
+  if (tpl) {
+    step = progressionStep(key, tpl);
+    factor = progressionFactor(tpl, step);
+    for (const g of GOALS) if (tpl.goals[g.id]) goals[g.id] = step && !g.count ? Math.round((tpl.goals[g.id] * factor) / g.round) * g.round : tpl.goals[g.id];
+  }
+  const fromTemplate = { ...goals };
+  Object.assign(goals, own);
+  return { tpl, goals, own, fromTemplate, step, factor, explicit: !!tpl && weekMeta(key).templateId === tpl.id };
 }
 
 // ---------- session status (done / partial / skipped), per dated week ----------
@@ -420,14 +462,14 @@ function weekStats(list, weight) {
   const sum = (arr, f) => arr.reduce((t, a) => t + (f(a) || 0) * w(a), 0);
   const inGroup = (g) => acts.filter((a) => SPORT_BY_ID[a.sport].group === g);
   return {
-    minutes: sum(acts, (a) => a.durationMin),
+    minutes: sum(acts, timeOf),
     sessions: acts.length,
     hard: acts.filter((a) => a.intensity === 'hard').length,
     runKm: sum(inGroup('run'), (a) => a.distance),
     swimM: sum(inGroup('swim'), (a) => a.distance),
     bikeKm: sum(inGroup('bike'), (a) => a.distance),
     elev: sum(acts, (a) => a.elevationM),
-    hours: sum(acts, (a) => a.durationMin) / 60,
+    hours: sum(acts, timeOf) / 60,
     elevM: sum(acts, (a) => a.elevationM),
     strengthSessions: sum(acts.filter((a) => a.sport === 'strength'), () => 1),
     qualitySessions: sum(acts.filter((a) => a.intensity === 'hard'), () => 1),

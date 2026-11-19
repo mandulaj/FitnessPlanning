@@ -191,4 +191,76 @@ test('copy a week and paste it onto another: replace or add', async () => {
   assert.match(await header(), /follows Base Running \| 17/, 'source week untouched');
 });
 
+const openGoals = () => page.ev(`document.querySelector('[data-collapse="goals"].collapsed .collapse-btn')?.click()`);
+const goalRow = (label) => page.ev(`(() => { const r = [...document.querySelectorAll('.goal-row')].find((e) => e.firstChild.textContent.startsWith(${JSON.stringify(label)})); return r ? r.textContent : null; })()`);
+
+test('goals can be set for one week only, with or without a template', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await openGoals();
+  assert.match(await goalRow('Run'), /74 \/ 75 km/);
+  await page.ev(`${el.byText('#goals button', 'Adjust for this week')}.click()`);
+  await page.wait();
+  assert.equal(await page.ev(`document.querySelector('.goal-edit input').placeholder`), '75', 'template value shown as hint');
+  await page.set('.goal-edit input', 60);
+  await page.ev(`${el.byText('#goals button', 'Done')}.click()`);
+  await page.wait();
+  assert.match(await goalRow('Run'), /^Run this week.*74 \/ 60 km/);
+  assert.ok((await page.texts('#warnings li')).some((t) => /Over goal — Run: 74 km planned, goal 60 km/.test(t)), 'suggestions use the week goal');
+  assert.match(await header(), /follows Base Running/, 'week still follows its template');
+  await page.click('#next');
+  await useTemplate('Base Running');
+  assert.match(await goalRow('Run'), /74 \/ 75 km/, 'other weeks keep the template goal');
+
+  // A week without template can carry goals of its own.
+  await page.click('#next');
+  await page.ev(`${el.byText('#goals button', 'Adjust for this week')}.click()`);
+  await page.wait();
+  await page.set('.goal-edit input', 20);
+  await page.ev(`${el.byText('#goals button', 'Done')}.click()`);
+  await page.wait();
+  assert.match(await goalRow('Run'), /0 \/ 20 km/);
+});
+
+test('sessions grow with the progression when the template asks for it', async () => {
+  await page.seed(`(s) => { const t = s.templates[0]; t.progression = { enabled: true, pct: 10, scaleSessions: true }; }`);
+  const longRun = () => page.ev(`${el.session('Long run')}.querySelector('.act-meta').textContent`);
+  const swim = () => page.ev(`${el.session('Swim')}.querySelector('.act-meta').textContent`);
+  const strength = () => page.ev(`${el.session('Knee strength')}.querySelector('.act-meta').textContent`);
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await useTemplate('Base Running');
+    seen.push([await longRun(), await swim(), await strength()]);
+    await page.click('#next');
+  }
+  assert.deepEqual(seen, [
+    ['24 km · 2:30 h', '2000 m · 45 min', '40 min'],
+    ['26.5 km · 2:45 h', '2200 m · 50 min', '40 min'],
+    ['29 km · 3:00 h', '2400 m · 55 min', '40 min'],
+  ], 'run and swim grow 10% a week, strength does not');
+  // Editing a grown week keeps the grown numbers as its own.
+  await page.click('#prev');
+  await page.drag(el.session('Long run'), el.cell(6, 0));
+  assert.match(await header(), /customised from Base Running/);
+  assert.equal(await longRun(), '29 km · 3:00 h');
+});
+
+test('a sport can be left out of weekly time', async () => {
+  await page.fresh();
+  await useTemplate('Base Running');
+  await page.ev(`document.querySelector('[data-collapse="summary"].collapsed .collapse-btn')?.click()`);
+  const tile = (label) => page.ev(`[...document.querySelectorAll('#tiles .tile')].find((t) => t.querySelector('.k').textContent === ${JSON.stringify(label)}).querySelector('.v').textContent`);
+  assert.equal(await tile('Total time'), '17:35 h');
+  assert.equal((await page.texts('.sport-row .name'))[0], 'Dancing ×2');
+  await page.set('.time-filter select', 'dancing');
+  assert.equal(await tile('Total time'), '13:05 h');
+  assert.equal(await tile('Sessions'), '12', 'still counted as sessions');
+  const rows = await page.texts('.sport-row');
+  assert.match(rows[0], /^Trail run/);
+  assert.match(rows[rows.length - 1], /^Dancing ×20%4:30 h \(not counted\)/);
+  assert.deepEqual((await page.state()).settings.noTimeSports, ['dancing']);
+  await page.click('.left-chip');
+  assert.equal(await tile('Total time'), '17:35 h');
+});
+
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

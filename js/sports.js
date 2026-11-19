@@ -79,7 +79,8 @@ const GOALS = [
   { id: 'qualitySessions', label: 'Hard sessions', unit: '×', round: 1, color: 'var(--sport-hiit)', count: true },
   { id: 'restDays', label: 'Rest / easy days', unit: '×', round: 1, color: 'var(--sport-rest)', count: true },
 ];
-const DEFAULT_PROGRESSION = { enabled: false, pct: 10 }; // +pct % per consecutive week on the same template
+// +pct % per consecutive week on the same template; scaleSessions also grows the run, swim and bike sessions.
+const DEFAULT_PROGRESSION = { enabled: false, pct: 10, scaleSessions: false };
 
 // Day-load color strip. Session load = minutes × intensity factor × sport load weight.
 const DAY_LOAD = {

@@ -38,6 +38,7 @@ function initHeader() {
   );
 
   const step = (dir) => {
+    goalsForWeekOpen = false;
     if (monthMode()) monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + dir, 1);
     else cursor = Store.addDays(cursor, 7 * dir);
     render();

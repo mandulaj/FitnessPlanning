@@ -80,14 +80,14 @@ test('normalize cleans status, races, plans and settings', () => {
     status: { '2026-W47': { a: 'done', b: 'bogus' }, bad: { a: 'done' } },
     races: [{ name: 'R', date: '2026-12-01', priority: 'Z', category: 'nope' }, { date: 'nope' }],
     plans: [{ name: 'P', start: '2026-11-18', weeks: [{ templateId: 'gone', type: 'build' }, { templateId: 't' }] }, { name: 'empty', start: '2026-11-16', weeks: [] }],
-    settings: { mutedRules: ['ramp', 3] }, rev: 7, savedAt: '2026-11-19T10:00:00.000Z',
+    settings: { mutedRules: ['ramp', 3], noTimeSports: ['dancing', 'nope'] }, rev: 7, savedAt: '2026-11-19T10:00:00.000Z',
   })`);
   assert.deepEqual(s.status, { '2026-W47': { a: 'done' } });
   assert.deepEqual(s.races.map((r) => [r.name, r.date, r.priority, r.category]), [['R', '2026-12-01', 'A', 'run']]);
   assert.equal(s.plans.length, 1, 'plan without weeks dropped');
   assert.equal(s.plans[0].start, '2026-11-16', 'start snapped to Monday');
   assert.deepEqual(s.plans[0].weeks, [{ type: 'build' }, { templateId: 't' }], 'unknown template dropped');
-  assert.deepEqual(s.settings, { includeOptional: false, mutedRules: ['ramp'] });
+  assert.deepEqual(s.settings, { includeOptional: false, mutedRules: ['ramp'], noTimeSports: ['dancing'] });
   assert.deepEqual([s.rev, s.savedAt], [7, '2026-11-19T10:00:00.000Z']);
 });
 
@@ -162,4 +162,17 @@ test('starter upgrade adds missing starters and never overwrites goals', () => {
   assert.ok(r.names.includes('Recovery'));
   assert.deepEqual(r.kept, { runKm: 1 });
   assert.equal(r.again, 0);
+});
+
+test('normalize keeps goals set for single weeks and the session-scaling option', () => {
+  const { run } = load();
+  const s = run(`Store.normalize({
+    version: 2, model: 2,
+    templates: [{ id: 't', name: 'x', activities: [], progression: { enabled: true, pct: 8, scaleSessions: true } }],
+    weekMeta: { '2026-W47': { goals: { runKm: 50, bogus: 3, swimM: -1 } }, '2026-W48': { goals: {} } },
+    plans: [{ name: 'P', start: '2026-11-16', weeks: [{ templateId: 't', goals: { hours: 9 } }] }],
+  })`);
+  assert.deepEqual(s.weekMeta, { '2026-W47': { goals: { runKm: 50 } } }, 'unknown and non-positive goals dropped, empty entry dropped');
+  assert.deepEqual(s.plans[0].weeks[0].goals, { hours: 9 });
+  assert.deepEqual(s.templates[0].progression, { enabled: true, pct: 8, scaleSessions: true });
 });

@@ -33,18 +33,22 @@ function renderGoals(list) {
         h('input', { type: 'number', min: 1, max: 100, step: 1, value: prog.pct, 'aria-label': 'Percent per week',
           onchange: (e) => { prog.pct = Math.min(100, Math.max(1, +e.target.value || DEFAULT_PROGRESSION.pct)); commit(); } }),
         h('span', {}, '% for every consecutive week on this template')),
-      h('p', { class: 'goal-note' }, 'Only weeks where this template is picked in the Template dropdown count as consecutive. Goals scale; the sessions themselves stay as planned.'));
+      h('label', { class: 'check goal-scale' },
+        h('input', { type: 'checkbox', checked: prog.scaleSessions, disabled: !prog.enabled, onchange: (e) => { prog.scaleSessions = e.target.checked; commit(); } }),
+        'Also grow the run, swim and bike sessions by the same factor'),
+      h('p', { class: 'goal-note' }, 'Only weeks where this template is picked in the Template dropdown (or by a plan) count as consecutive. Sessions grow only in weeks that follow the template unedited.'));
     return;
   }
 
-  const { tpl, goals, step, factor, explicit } = weekGoals(cursor);
+  const { tpl, goals, own, fromTemplate, step, factor, explicit } = weekGoals(cursor);
+  if (goalsForWeekOpen) return renderWeekGoalForm(box, st, own, fromTemplate);
   const editBtn = tpl ? h('button', { type: 'button', class: 'link', onclick: () => { editingTpl = tpl.id; render(); } }, 'Edit goals') : null;
 
   // Count goals fall back to the guideline for the week type.
   const guide = GUIDELINES.byType[currentType().id] || GUIDELINES.byType.base;
   const fallback = { strengthSessions: [guide.strength, guide.strength], qualitySessions: guide.hard, restDays: [guide.rest, guide.rest] };
   const rows = GOALS.map((g) => {
-    if (goals[g.id]) return { g, min: goals[g.id], max: goals[g.id] };
+    if (goals[g.id]) return { g, min: goals[g.id], max: goals[g.id], own: !!own[g.id] };
     if (g.count && fallback[g.id][1] > 0) return { g, min: fallback[g.id][0], max: fallback[g.id][1], guideline: true };
     return null;
   }).filter(Boolean);
@@ -63,20 +67,47 @@ function renderGoals(list) {
   $('#goalsBrief').textContent = `${onTarget} of ${rows.length} on target`;
 
   box.replaceChildren(
-    ...rows.map(({ g, min, max, guideline }) => {
+    ...rows.map(({ g, min, max, guideline, own: thisWeek }) => {
       const value = st[g.id];
       const met = value >= min && (g.id !== 'qualitySessions' || value <= max);
       const target = min === max ? fmtNum(max) : `${min}–${max}`;
       const done = doneStats && g.id !== 'restDays' ? doneStats[g.id] : null;
       return h('div', { class: 'goal-row' + (met ? ' met' : ''), style: `--c:${g.color}`, title: guideline ? 'No goal in the template: guideline for this week type' : null },
-        h('span', {}, g.label, guideline ? h('small', {}, ' guideline') : null),
+        h('span', {}, g.label, guideline ? h('small', {}, ' guideline') : thisWeek ? h('small', {}, ' this week') : null),
         h('span', { class: 'bar' },
           h('i', { style: `width:${Math.min(100, (value / max) * 100)}%` }),
           done != null && h('b', { style: `width:${Math.min(100, (done / max) * 100)}%` })),
         h('span', { class: 'nums' }, `${fmtNum(value)} / ${target} ${g.unit}` + (done != null ? ` · done ${fmtNum(done)}` : '')),
         h('span', { class: 'pct' }, g.count ? (met ? '✓' : '') : `${Math.round((value / max) * 100)}%`));
     }),
-    h('p', { class: 'goal-note' }, note, anyStatus ? 'Darker part of a bar = completed. ' : '', editBtn));
+    h('p', { class: 'goal-note' }, note, anyStatus ? 'Darker part of a bar = completed. ' : '', editBtn, editBtn ? ' · ' : '',
+      h('button', { type: 'button', class: 'link', onclick: () => { goalsForWeekOpen = true; render(); } }, 'Adjust for this week')));
+}
+
+// Goals for one week only, on top of (or without) the template's.
+let goalsForWeekOpen = false;
+function renderWeekGoalForm(box, st, own, fromTemplate) {
+  const key = viewKey();
+  const save = (next) => { setMeta(key, { goals: Object.keys(next).length ? next : null }); commit(); };
+  $('#goalsBrief').textContent = 'this week';
+  box.replaceChildren(
+    ...GOALS.map((g) =>
+      h('label', { class: 'goal-edit' },
+        h('span', {}, g.label, g.hint ? h('small', {}, ` (${g.hint})`) : null),
+        h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', value: own[g.id] ?? '',
+          placeholder: fromTemplate[g.id] ? fmtNum(fromTemplate[g.id]) : g.count ? 'guideline' : 'no goal',
+          onchange: (e) => {
+            const next = { ...own };
+            if (+e.target.value > 0) next[g.id] = +e.target.value;
+            else delete next[g.id];
+            save(next);
+          } }),
+        h('span', { class: 'unit' }, g.unit),
+        h('span', { class: 'planned' }, `planned ${fmtNum(st[g.id])}`))),
+    h('p', { class: 'goal-note' }, 'Filled fields apply to this week only; empty ones follow the template (shown in grey). ',
+      Object.keys(own).length ? h('button', { type: 'button', class: 'link', onclick: () => save({}) }, 'Clear all') : '',
+      Object.keys(own).length ? ' · ' : '',
+      h('button', { type: 'button', class: 'link', onclick: () => { goalsForWeekOpen = false; render(); } }, 'Done')));
 }
 function doneTile(acts) {
   const status = weekStatus(viewKey());
@@ -98,16 +129,16 @@ function renderSummary(list) {
     [acts.length, 'Sessions'],
     [acts.filter((a) => a.intensity === 'hard').length, 'Hard'],
     editingTpl ? ['–', 'Done'] : doneTile(acts),
-    [fmtDur(sum(acts, (a) => a.durationMin)) || '0', 'Total time'],
+    [fmtDur(sum(acts, timeOf)) || '0', 'Total time'],
     [Math.round(sum(acts, (a) => a.elevationM)) + ' m', 'Elevation'],
   ];
   $('#tiles').replaceChildren(...tiles.map(([v, k, c]) => h('div', { class: 'tile' + (c ? ' sport' : ''), style: c ? `--c:${c}` : null }, h('div', { class: 'v' }, String(v)), h('div', { class: 'k' }, k))));
 
   const rows = SPORTS.map((sport) => {
     const mine = acts.filter((a) => a.sport === sport.id);
-    return { sport, n: mine.length, min: sum(mine, (a) => a.durationMin), dist: sum(mine, (a) => a.distance), elev: sum(mine, (a) => a.elevationM) };
+    return { sport, n: mine.length, min: sum(mine, timeOf), raw: sum(mine, (a) => a.durationMin), left: state.settings.noTimeSports.includes(sport.id), dist: sum(mine, (a) => a.distance), elev: sum(mine, (a) => a.elevationM) };
   }).filter((r) => r.n).sort((a, b) => b.min - a.min || b.n - a.n); // biggest first
-  const totalMin = sum(acts, (a) => a.durationMin);
+  const totalMin = sum(acts, timeOf);
   const share = (r) => (totalMin ? (r.min / totalMin) * 100 : 0);
 
   floatTip.hidden = true;
@@ -131,15 +162,31 @@ function renderSummary(list) {
       : h('div', { class: 'stack', role: 'img', 'aria-label': rows.map((r) => `${r.sport.label} ${Math.round(share(r))}%`).join(', ') },
           rows.filter((r) => r.min).map((r) => hoverTip(h('i', { style: `--c:${r.sport.color};width:${share(r)}%` }), r.sport.label, tipLines(r), r.sport.color))),
     ...rows.map((r) => {
-      const nums = [r.min && fmtDur(r.min), r.dist && `${fmtNum(r.dist)} ${r.sport.distUnit}`, r.elev && `↑${r.elev} m`].filter(Boolean).join(' · ');
-      return h('div', { class: 'sport-row' + (pie ? ' no-bar' : ''), style: `--c:${r.sport.color}` },
+      const nums = [r.left ? `${fmtDur(r.raw)} (not counted)` : r.min && fmtDur(r.min), r.dist && `${fmtNum(r.dist)} ${r.sport.distUnit}`, r.elev && `↑${r.elev} m`].filter(Boolean).join(' · ');
+      return h('div', { class: 'sport-row' + (pie ? ' no-bar' : '') + (r.left ? ' left-out' : ''), style: `--c:${r.sport.color}` },
         h('span', { class: 'sw' }),
         h('span', { class: 'name' }, r.sport.label, h('span', { class: 'count' }, ` ×${r.n}`)),
         !pie && h('span', { class: 'bar' }, h('i', { style: `width:${share(r)}%` })),
         h('span', { class: 'pct' }, `${Math.round(share(r))}%`),
         h('span', { class: 'nums' }, nums || '–'));
-    })
+    }),
+    timeFilter(rows)
   );
+}
+
+// Lets the user leave sports out of weekly time (total, share, time goal, load comparisons).
+function timeFilter(rows) {
+  const left = state.settings.noTimeSports;
+  const toggle = (id) => {
+    state.settings.noTimeSports = left.includes(id) ? left.filter((x) => x !== id) : [...left, id];
+    commit();
+  };
+  const pick = h('select', { 'aria-label': 'Leave a sport out of weekly time', onchange: (e) => { if (e.target.value) toggle(e.target.value); } },
+    h('option', { value: '' }, 'Leave out of time…'),
+    rows.filter((r) => !r.left).map((r) => h('option', { value: r.sport.id }, r.sport.label)));
+  return h('div', { class: 'time-filter' },
+    left.map((id) => h('button', { type: 'button', class: 'left-chip', title: 'Count its time again', onclick: () => toggle(id) }, `${SPORT_BY_ID[id].label} not in time ×`)),
+    pick);
 }
 
 // One floating tooltip that follows the pointer, shared by pie slices and bar segments.
@@ -258,7 +305,7 @@ try { Object.assign(collapsed, JSON.parse(localStorage.getItem(COLLAPSE_KEY)) ||
 function applyCollapse() {
   for (const panel of document.querySelectorAll('[data-collapse]')) {
     const id = panel.dataset.collapse;
-    const closed = !!collapsed[id] && !(id === 'goals' && editingTpl); // goal form is always open while editing a template
+    const closed = !!collapsed[id] && !(id === 'goals' && (editingTpl || goalsForWeekOpen)); // goal forms are always open
     panel.classList.toggle('collapsed', closed);
     panel.querySelector('.collapse-btn').setAttribute('aria-expanded', String(!closed));
   }

@@ -192,7 +192,7 @@ const Store = (function () {
   }
 
   function fresh() {
-    const state = { version: 2, model: 2, rev: 0, savedAt: null, templates: [], defaultTemplateId: null, weeks: {}, weekMeta: {}, plans: [], status: {}, races: [], dismissed: {}, settings: { includeOptional: false, mutedRules: [] } };
+    const state = { version: 2, model: 2, rev: 0, savedAt: null, templates: [], defaultTemplateId: null, weeks: {}, weekMeta: {}, plans: [], status: {}, races: [], dismissed: {}, settings: { includeOptional: false, mutedRules: [], noTimeSports: [] } };
     addStarters(state);
     state.defaultTemplateId = state.templates[0].id;
     return state;
@@ -249,6 +249,7 @@ const Store = (function () {
       progression: {
         enabled: !!(t.progression && t.progression.enabled),
         pct: t.progression && t.progression.pct > 0 && t.progression.pct <= 100 ? +t.progression.pct : DEFAULT_PROGRESSION.pct,
+        scaleSessions: !!(t.progression && t.progression.scaleSessions),
       },
       activities: cleanList(t.activities),
     };
@@ -275,7 +276,9 @@ const Store = (function () {
       const meta = {};
       if (ids.has(v.templateId)) meta.templateId = v.templateId;
       if (WEEK_TYPE_BY_ID[v.type]) meta.type = v.type;
-      if (meta.templateId || meta.type) weekMeta[k] = meta;
+      const own = cleanGoals(v.goals); // goals set for this week only
+      if (Object.keys(own).length) meta.goals = own;
+      if (meta.templateId || meta.type || meta.goals) weekMeta[k] = meta;
     }
     const status = {};
     for (const [k, v] of Object.entries(obj.status || {})) {
@@ -299,6 +302,8 @@ const Store = (function () {
             const week = {};
             if (w && ids.has(w.templateId)) week.templateId = w.templateId;
             if (w && WEEK_TYPE_BY_ID[w.type]) week.type = w.type;
+            const own = w ? cleanGoals(w.goals) : {};
+            if (Object.keys(own).length) week.goals = own;
             // Plan-owned week data: edited sessions, done marks, dismissed suggestions.
             if (w && Array.isArray(w.activities)) week.activities = cleanList(w.activities);
             if (w && w.status && typeof w.status === 'object') {
@@ -353,6 +358,8 @@ const Store = (function () {
       settings: {
         includeOptional: !!(obj.settings && obj.settings.includeOptional),
         mutedRules: obj.settings && Array.isArray(obj.settings.mutedRules) ? obj.settings.mutedRules.filter((r) => typeof r === 'string') : [],
+        // Sports whose time is left out of weekly time totals (e.g. dancing).
+        noTimeSports: obj.settings && Array.isArray(obj.settings.noTimeSports) ? obj.settings.noTimeSports.filter((id) => SPORT_BY_ID[id]) : [],
       },
     };
   }

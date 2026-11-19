@@ -649,6 +649,12 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .goal-prog { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .goal-prog input[type="number"] { width: 64px; }
 
+.goal-scale { margin-top: 6px; font-size: 13px; }
+.time-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.time-filter select { padding: 3px 6px; font-size: 12px; }
+.left-chip { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
+.sport-row.left-out .name, .sport-row.left-out .pct { color: var(--muted); }
+
 /* ---------- month view ---------- */
 .view-toggle { display: flex; }
 .view-toggle button { border-radius: 0; }
