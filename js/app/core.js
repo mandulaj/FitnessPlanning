@@ -251,10 +251,34 @@ function hiddenUnder(key) {
 
 // List to mutate. A dated week becomes its own copy of its template on first change.
 function editList() {
-  if (editingTpl) return tplById(editingTpl).activities;
-  const key = viewKey();
+  return editingTpl ? tplById(editingTpl).activities : editListFor(viewKey());
+}
+
+function editListFor(key) {
   if (!read(key, 'activities')) write(key, 'activities', Store.clone(weekList(key)));
   return read(key, 'activities');
+}
+
+// Move a session to another day, in the same or another week (month view). Returns false when
+// nothing changes. Across weeks the session gets a new id: weeks cloned from one template share ids.
+function moveSessionTo(fromKey, id, toKey, day) {
+  const current = weekList(fromKey).find((a) => a.id === id);
+  if (!current || (fromKey === toKey && current.day === day)) return false;
+  const from = editListFor(fromKey);
+  const act = from.find((a) => a.id === id);
+  if (fromKey === toKey) {
+    placeInCell(from, act, day, act.segment);
+    return true;
+  }
+  const mark = weekStatus(fromKey)[id];
+  from.splice(from.indexOf(act), 1);
+  setStatus(fromKey, id, null);
+  act.id = Store.uid();
+  const to = editListFor(toKey);
+  to.push(act);
+  placeInCell(to, act, day, act.segment);
+  if (mark) setStatus(toKey, act.id, mark);
+  return true;
 }
 
 function setMeta(key, patch) {

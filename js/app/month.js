@@ -55,7 +55,7 @@ function renderMonth() {
     const type = weekType(key);
     const tpl = weekTpl(key);
     const lastRow = w === weeks.length - 1 ? ' last-row' : '';
-    const open = () => openWeek(monday);
+    const open = () => { if (!monthDragJustEnded) openWeek(monday); };
     const status = weekStatus(key);
     const inPlan = planAt(key);
 
@@ -96,6 +96,7 @@ function renderMonth() {
             onclick: open,
             title: 'Open this week',
             'data-monday': isoDate(monday),
+            'data-day': d,
           },
           h('div', { class: 'mdate' }, String(date.getDate())),
           racesOn(date).map((r) => h('div', { class: 'mrace', style: `--c:${raceCat(r).color}`, title: raceTitle(r) }, raceLabel(r))),
@@ -103,7 +104,7 @@ function renderMonth() {
             acts.filter((a) => a.sport !== 'rest').map((a) => {
               const sport = SPORT_BY_ID[a.sport];
               const s = status[a.id];
-              return h('div', { class: 'mact' + (a.optional ? ' optional' : '') + (a.intensity === 'hard' ? ' hard' : '') + (s ? ' st-' + s : ''), style: `--c:${sport.color}`, title: [a.title || sport.label, metaLine(a), s && STATUS_LABEL[s]].filter(Boolean).join(' · ') },
+              return h('div', { class: 'mact' + (a.optional ? ' optional' : '') + (a.intensity === 'hard' ? ' hard' : '') + (s ? ' st-' + s : '') + (a.locked ? ' locked' : ''), 'data-id': a.id, style: `--c:${sport.color}`, title: [a.title || sport.label, metaLine(a), s && STATUS_LABEL[s]].filter(Boolean).join(' · ') },
                 s ? h('span', { class: 'mmark' }, STATUS_MARK[s] + ' ') : null,
                 a.title || sport.label);
             })),
@@ -192,4 +193,86 @@ function renderTrend(monthWeekList) {
     });
   }
   Trend.render($('#trend'), weeks, { onOpen: openWeek });
+}
+
+// ---------- month view: drag a session to another day or week ----------
+let monthDrag = null;
+let monthDragJustEnded = false;
+
+function initMonthDrag() {
+  const clear = () => { for (const el of document.querySelectorAll('.mdrop')) el.classList.remove('mdrop'); };
+  const end = () => {
+    const d = monthDrag;
+    monthDrag = null;
+    if (!d) return null;
+    clearTimeout(d.timer);
+    if (d.ghost) d.ghost.remove();
+    d.src.classList.remove('dragging');
+    document.body.classList.remove('dragging-on');
+    clear();
+    return d;
+  };
+  const start = () => {
+    const d = monthDrag;
+    if (d.src.classList.contains('locked')) {
+      end();
+      d.src.classList.add('shake');
+      setTimeout(() => d.src.classList.remove('shake'), 400);
+      return;
+    }
+    const rect = d.src.getBoundingClientRect();
+    d.active = true;
+    d.dx = d.x0 - rect.left;
+    d.dy = d.y0 - rect.top;
+    d.ghost = d.src.cloneNode(true);
+    d.ghost.classList.add('ghost');
+    d.ghost.style.width = rect.width + 'px';
+    document.body.append(d.ghost);
+    document.body.classList.add('dragging-on');
+    d.src.classList.add('dragging');
+  };
+  const move = () => {
+    const d = monthDrag;
+    d.ghost.style.left = d.x - d.dx + 'px';
+    d.ghost.style.top = d.y - d.dy + 'px';
+    const under = document.elementFromPoint(d.x, d.y);
+    const cell = under && under.closest('.mday');
+    clear();
+    d.cell = cell || null;
+    if (cell) cell.classList.add('mdrop');
+  };
+
+  document.addEventListener('pointerdown', (e) => {
+    const src = e.target.closest('.mact');
+    if (!src || monthDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    monthDrag = { src, id: src.dataset.id, from: src.closest('.mday'), pointerId: e.pointerId, touch: e.pointerType !== 'mouse', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, active: false };
+    if (monthDrag.touch) monthDrag.timer = setTimeout(() => monthDrag && start(), LONG_PRESS_MS);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!monthDrag || e.pointerId !== monthDrag.pointerId) return;
+    monthDrag.x = e.clientX;
+    monthDrag.y = e.clientY;
+    if (!monthDrag.active) {
+      const dist = Math.hypot(monthDrag.x - monthDrag.x0, monthDrag.y - monthDrag.y0);
+      if (monthDrag.touch) { if (dist > TOUCH_SLOP) end(); }
+      else if (dist > MOUSE_THRESHOLD) start();
+      return;
+    }
+    move();
+  });
+  document.addEventListener('pointerup', (e) => {
+    if (!monthDrag || e.pointerId !== monthDrag.pointerId) return;
+    const d = end();
+    if (!d.active) return; // plain click: the day cell opens its week
+    // The click that follows a drag must not open a week (day cells check this flag).
+    monthDragJustEnded = true;
+    setTimeout(() => { monthDragJustEnded = false; }, 0);
+    if (!d.cell) return;
+    const fromKey = Store.weekKey(parseDate(d.from.dataset.monday));
+    const toKey = Store.weekKey(parseDate(d.cell.dataset.monday));
+    if (moveSessionTo(fromKey, d.id, toKey, +d.cell.dataset.day)) commit();
+  });
+  document.addEventListener('pointercancel', (e) => { if (monthDrag && e.pointerId === monthDrag.pointerId) end(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && monthDrag) end(); });
+  document.addEventListener('touchmove', (e) => { if (monthDrag && monthDrag.active && e.cancelable) e.preventDefault(); }, { passive: false });
 }

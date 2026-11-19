@@ -116,4 +116,45 @@ test('templates: edit goals with progression, duplicate, export file format', as
   assert.deepEqual(goals.map((g) => g.split(' / ')[1]), ['30 km', '33 km', '36 km', '40 km']);
 });
 
+test('month view: drag a session to another day and to another week', async () => {
+  await page.fresh();
+  await page.click('#viewMonth');
+  const monday = await page.ev(thisMonday);
+  const next = await page.ev(`(() => { const d = Store.addDays(Store.mondayOf(new Date()), 7); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })()`);
+  if (!(await page.count(`.mweek[data-monday="${next}"]`))) await page.click('#next'); // both weeks must be on screen
+  if (!(await page.count(`.mweek[data-monday="${monday}"]`))) { await page.click('#prev'); }
+  const both = (await page.count(`.mweek[data-monday="${monday}"]`)) && (await page.count(`.mweek[data-monday="${next}"]`));
+  await page.choose(rowSelect(monday, 1), 'Base Running');
+  const day = (m, d) => `document.querySelector('.mday[data-monday="${m}"][data-day="${d}"]')`;
+  const names = (m, d) => page.ev(`[...${day(m, d)}.querySelectorAll('.mact')].map((e) => e.textContent.trim())`);
+  const session = (m, d, text) => `[...${day(m, d)}.querySelectorAll('.mact')].find((e) => e.textContent.trim() === ${JSON.stringify(text)})`;
+
+  // Same week: Saturday long run to Thursday.
+  await page.drag(session(monday, 5, 'Long run'), day(monday, 3));
+  assert.deepEqual(await names(monday, 5), []);
+  assert.ok((await names(monday, 3)).includes('Long run'));
+  assert.equal(await page.ev(`document.querySelector('#month').hidden`), false, 'drag does not open the week');
+  assert.equal(await page.count('.mweek-note'), 1, 'week is now customised');
+
+  // Locked session stays.
+  await page.drag(session(monday, 2, 'Super Kondi'), day(monday, 6));
+  assert.ok((await names(monday, 2)).includes('Super Kondi'));
+
+  // Other week: needs both rows visible in this month.
+  if (both) {
+    await page.drag(session(monday, 3, 'Long run'), day(next, 6));
+    assert.ok(!(await names(monday, 3)).includes('Long run'));
+    assert.deepEqual(await names(next, 6), ['Long run']);
+    const s = await page.state();
+    assert.equal(Object.keys(s.weeks).length, 2, 'target week got its own session list');
+  }
+
+  // Undo puts it back; plain click still opens the week.
+  await page.click('#undo');
+  if (both) await page.click('#undo');
+  assert.deepEqual(await names(monday, 5), ['Long run']);
+  await page.pressClick(session(monday, 5, 'Long run'));
+  assert.equal(await page.ev(`document.querySelector('#month').hidden`), true);
+});
+
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

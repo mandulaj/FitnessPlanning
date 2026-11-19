@@ -719,6 +719,12 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .mbar i { display: block; height: 100%; border-radius: 3px; background: var(--week); }
 .mhints { color: var(--warn); font-weight: 600; }
 
+.mact { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.mact.locked { cursor: pointer; }
+.mact.dragging { opacity: 0.35; }
+.mact.shake { animation: shake 0.35s; }
+.mgrid > .mday.mdrop { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+
 /* ---------- template manager ---------- */
 #manager { width: min(860px, calc(100vw - 24px)); }
 .tpl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
