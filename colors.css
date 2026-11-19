@@ -22,6 +22,25 @@
   --week-peak: #1D4ED8;        /* Peak — dark blue */
   --week-race: #9333EA;        /* Race — purple */
   --week-transition: #9CA3AF;  /* Transition — gray */
+  --week-none: #D7DBE2;        /* week with no template and no type */
+
+  /* ---- goals without a sport of their own ---- */
+  --goal-time: #64748B;        /* total time: neutral slate, not a sport color */
+
+  /* ---- races ---- */
+  --race: #DC2626;             /* category "Other" */
+  --race-triathlon: #EF4444;   /* other categories use the sport colors above */
+
+  /* ---- suggestion categories (warm on purpose: these are cautions, not positives) ---- */
+  --cat-goals: #FACC15;      /* yellow */
+  --cat-volume: #F59E0B;     /* amber */
+  --cat-balance: #A16207;    /* brown */
+  --cat-intensity: #F97316;  /* orange */
+  --cat-recovery: #EF4444;   /* red */
+  --cat-race: #BE123C;       /* crimson */
+
+  /* ---- current time line ---- */
+  --now: #EF4444;
 
   /* ---- day load row ---- */
   --load-rest: #E3E5EA;        /* rest / easy day, and what light training days fade towards */

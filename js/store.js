@@ -43,28 +43,28 @@ const Store = (function () {
   const MON = [
     [0, 1, 'rest', 'Rest day', {}],
     [0, 3, 'strength', 'Knee strength', { intensity: 'easy', durationMin: 40 }],
-    [0, 4, 'dancing', 'Class + social', { durationMin: 150 }],
+    [0, 4, 'dancing', 'Class + social', { durationMin: 150, locked: true }],
   ];
   // Tue–Fri of a normal base week.
   const BASE_MIDWEEK = [
     [1, 1, 'run', '', { distance: 10, durationMin: 55 }],
     [1, 2, 'strength', '', { durationMin: 45, optional: true }],
     [1, 3, 'intervals', '', { distance: 8, durationMin: 60 }],
-    [1, 3, 'dancing', 'Dancing class', { durationMin: 75, optional: true }],
+    [1, 3, 'dancing', 'Dancing class', { durationMin: 75, optional: true, locked: true }],
     [1, 4, 'dancing', 'Social dancing', { durationMin: 120 }],
 
-    [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00' }],
+    [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', locked: true }],
     [2, 5, 'swim', '', { distance: 2000, durationMin: 45 }],
 
     [3, 1, 'run', 'Open: run / swim / bike', { intensity: 'easy', durationMin: 45, optional: true }],
     [3, 3, 'strength', '', { durationMin: 60 }],
 
     [4, 1, 'trail', 'Uetliberg', { distance: 12, durationMin: 75, elevationM: 450 }],
-    [4, 2, 'hiit', 'Super Kondi', { durationMin: 60 }],
+    [4, 2, 'hiit', 'Super Kondi', { durationMin: 60, locked: true }],
     [4, 4, 'swim', 'Open swim', { distance: 1500, durationMin: 40, optional: true }],
   ];
 
-  const STARTER_VERSION = 2; // 2: starters carry weekly goals
+  const STARTER_VERSION = 3; // 2: starters carry weekly goals. 3: Recovery template added
   const STARTERS = [
     {
       name: 'Base Running', type: 'base', goals: { runKm: 75, swimM: 2000, hours: 17.5 },
@@ -92,14 +92,14 @@ const Store = (function () {
         [1, 4, 'dancing', 'Social dancing', { durationMin: 120 }],
 
         [2, 1, 'cycling', 'Easy spin', { intensity: 'easy', distance: 30, durationMin: 75, optional: true }],
-        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00' }],
+        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', locked: true }],
         [2, 5, 'swim', '', { distance: 2500, durationMin: 55 }],
 
         [3, 1, 'run', 'Steady run', { distance: 12, durationMin: 65 }],
         [3, 3, 'strength', '', { durationMin: 60 }],
 
         [4, 1, 'trail', 'Uetliberg', { distance: 14, durationMin: 90, elevationM: 600 }],
-        [4, 2, 'hiit', 'Super Kondi', { durationMin: 60 }],
+        [4, 2, 'hiit', 'Super Kondi', { durationMin: 60, locked: true }],
         [4, 4, 'swim', 'Open swim', { distance: 2000, durationMin: 45 }],
 
         [5, 1, 'run', 'Long run', { distance: 28, durationMin: 170 }],
@@ -114,7 +114,7 @@ const Store = (function () {
         [1, 3, 'intervals', 'Race-pace intervals', { distance: 12, durationMin: 75 }],
         [1, 4, 'dancing', 'Social dancing', { durationMin: 120, optional: true }],
 
-        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', optional: true }],
+        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', optional: true, locked: true }],
         [2, 5, 'swim', '', { distance: 2500, durationMin: 55 }],
 
         [3, 1, 'run', 'Tempo run', { intensity: 'hard', distance: 12, durationMin: 60 }],
@@ -137,7 +137,7 @@ const Store = (function () {
         [1, 1, 'run', 'Easy run', { intensity: 'easy', distance: 8, durationMin: 45 }],
         [1, 3, 'intervals', 'Short race-pace reps', { distance: 6, durationMin: 40 }],
 
-        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', optional: true }],
+        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', optional: true, locked: true }],
         [2, 5, 'swim', 'Easy swim', { intensity: 'easy', distance: 1500, durationMin: 35 }],
 
         [3, 1, 'run', 'Easy run + strides', { intensity: 'easy', distance: 6, durationMin: 35 }],
@@ -147,6 +147,19 @@ const Store = (function () {
 
         [5, 1, 'run', 'Shakeout', { intensity: 'easy', distance: 4, durationMin: 25 }],
         [6, 1, 'trail', 'RACE', { intensity: 'hard', distance: 30, durationMin: 240, elevationM: 1500 }],
+      ],
+    },
+    {
+      name: 'Recovery', type: 'transition', goals: { runKm: 30, swimM: 1500, hours: 7.5 },
+      rows: [
+        ...MON,
+        [1, 1, 'run', 'Easy run', { intensity: 'easy', distance: 8, durationMin: 45 }],
+        [2, 4, 'hiit', 'Super Kondi', { durationMin: 60, time: '19:00', optional: true, locked: true }],
+        [2, 5, 'swim', 'Easy swim', { intensity: 'easy', distance: 1500, durationMin: 35 }],
+        [3, 3, 'strength', 'Strength (light)', { intensity: 'easy', durationMin: 40 }],
+        [4, 1, 'trail', 'Uetliberg (easy)', { intensity: 'easy', distance: 8, durationMin: 55, elevationM: 300 }],
+        [5, 1, 'run', 'Easy long run', { intensity: 'easy', distance: 14, durationMin: 85 }],
+        [6, 1, 'rest', 'Rest day', {}],
       ],
     },
   ];
@@ -179,7 +192,7 @@ const Store = (function () {
   }
 
   function fresh() {
-    const state = { version: 2, templates: [], defaultTemplateId: null, weeks: {}, weekMeta: {}, dismissed: {}, settings: { includeOptional: false } };
+    const state = { version: 2, model: 2, rev: 0, savedAt: null, templates: [], defaultTemplateId: null, weeks: {}, weekMeta: {}, plans: [], status: {}, races: [], dismissed: {}, settings: { includeOptional: false, mutedRules: [] } };
     addStarters(state);
     state.defaultTemplateId = state.templates[0].id;
     return state;
@@ -197,6 +210,33 @@ const Store = (function () {
     const out = {};
     for (const g of GOALS) if (goals && +goals[g.id] > 0) out[g.id] = +goals[g.id];
     return out;
+  }
+
+  function cleanRaces(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+      .map((r) => ({
+        id: r.id || uid(),
+        name: String(r.name || 'Race').slice(0, 60),
+        date: r.date,
+        priority: RACE_PRIORITIES.includes(r.priority) ? r.priority : 'A',
+        category: RACE_CATEGORY_BY_ID[r.category] ? r.category : 'run',
+        notes: r.notes ? String(r.notes) : undefined,
+      }));
+  }
+
+  // --- race files ---
+  function racesFile(races) {
+    return { kind: 'fitnessplan-races', version: 1, races: races.map(({ name, date, priority, category, notes }) => ({ name, date, priority, category, notes })) };
+  }
+
+  // Races (with fresh ids) from a race file or a full backup, or null.
+  function parseRaces(obj) {
+    let list = null;
+    if (obj && obj.kind === 'fitnessplan-races' && Array.isArray(obj.races)) list = obj.races;
+    else if (obj && obj.version && Array.isArray(obj.races) && (obj.templates || obj.template)) list = obj.races;
+    if (!list) return null;
+    return cleanRaces(list.map((r) => ({ ...r, id: null })));
   }
 
   function cleanTemplate(t) {
@@ -237,15 +277,83 @@ const Store = (function () {
       if (WEEK_TYPE_BY_ID[v.type]) meta.type = v.type;
       if (meta.templateId || meta.type) weekMeta[k] = meta;
     }
+    const status = {};
+    for (const [k, v] of Object.entries(obj.status || {})) {
+      if (!weekOk(k) || !v || typeof v !== 'object') continue;
+      const week = {};
+      for (const [id, s] of Object.entries(v)) if (STATUSES.includes(s)) week[id] = s;
+      if (Object.keys(week).length) status[k] = week;
+    }
+    const races = cleanRaces(obj.races);
+    // Training plans: a named run of weeks from a start Monday, each week with template and type.
+    const plans = (Array.isArray(obj.plans) ? obj.plans : [])
+      .filter((p) => p && /^\d{4}-\d{2}-\d{2}$/.test(p.start) && Array.isArray(p.weeks) && p.weeks.length)
+      .map((p) => {
+        const [y, m, d] = p.start.split('-').map(Number);
+        const monday = mondayOf(new Date(y, m - 1, d));
+        return {
+          id: p.id || uid(),
+          name: String(p.name || 'Plan').slice(0, 60),
+          start: `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`,
+          weeks: p.weeks.slice(0, 104).map((w) => {
+            const week = {};
+            if (w && ids.has(w.templateId)) week.templateId = w.templateId;
+            if (w && WEEK_TYPE_BY_ID[w.type]) week.type = w.type;
+            // Plan-owned week data: edited sessions, done marks, dismissed suggestions.
+            if (w && Array.isArray(w.activities)) week.activities = cleanList(w.activities);
+            if (w && w.status && typeof w.status === 'object') {
+              const marks = {};
+              for (const [id, s] of Object.entries(w.status)) if (STATUSES.includes(s)) marks[id] = s;
+              if (Object.keys(marks).length) week.status = marks;
+            }
+            if (w && Array.isArray(w.dismissed) && w.dismissed.length) week.dismissed = w.dismissed.filter((d) => typeof d === 'string');
+            return week;
+          }),
+        };
+      });
+    const defaultTemplateId = ids.has(obj.defaultTemplateId) ? obj.defaultTemplateId : templates[0].id;
+    const dismissed = obj.dismissed && typeof obj.dismissed === 'object' ? { ...obj.dismissed } : {};
+
+    // Model 2: weeks are empty unless a template or plan says otherwise, and a plan owns the data of
+    // its weeks. Older saves showed the default template everywhere and kept all week data by date.
+    if (obj.model !== 2) {
+      const inPlan = new Set();
+      for (const plan of plans) {
+        const [y, m, d] = plan.start.split('-').map(Number);
+        plan.weeks.forEach((w, i) => {
+          const key = weekKey(addDays(new Date(y, m - 1, d), 7 * i));
+          inPlan.add(key);
+          if (!w.templateId) w.templateId = defaultTemplateId;
+          if (weeks[key]) { w.activities = weeks[key]; delete weeks[key]; }
+          if (status[key]) { w.status = status[key]; delete status[key]; }
+          if (Array.isArray(dismissed[key])) { w.dismissed = dismissed[key]; delete dismissed[key]; }
+        });
+      }
+      // Weeks that relied on the default template and carry done marks or a type keep showing it.
+      for (const key of new Set([...Object.keys(status), ...Object.keys(weekMeta)])) {
+        if (inPlan.has(key) || weeks[key] || (weekMeta[key] && weekMeta[key].templateId)) continue;
+        weekMeta[key] = { ...weekMeta[key], templateId: defaultTemplateId };
+      }
+    }
+
     return {
       version: 2,
+      model: 2,
+      rev: obj.rev | 0, // bumped on every save; newer copy wins between tabs and between browser and file
+      savedAt: typeof obj.savedAt === 'string' ? obj.savedAt : null,
       templates,
-      defaultTemplateId: ids.has(obj.defaultTemplateId) ? obj.defaultTemplateId : templates[0].id,
+      defaultTemplateId,
       weeks,
       weekMeta,
+      plans,
+      status,
+      races,
       starters: obj.starters | 0,
-      dismissed: obj.dismissed && typeof obj.dismissed === 'object' ? obj.dismissed : {},
-      settings: { includeOptional: !!(obj.settings && obj.settings.includeOptional) },
+      dismissed,
+      settings: {
+        includeOptional: !!(obj.settings && obj.settings.includeOptional),
+        mutedRules: obj.settings && Array.isArray(obj.settings.mutedRules) ? obj.settings.mutedRules.filter((r) => typeof r === 'string') : [],
+      },
     };
   }
 
@@ -267,34 +375,53 @@ const Store = (function () {
     return out.length ? out : null;
   }
 
-  function load() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const state = normalize(JSON.parse(raw));
-        if (state) {
-          // Plans saved before the starter templates existed get them once.
-          if (state.starters < STARTER_VERSION) { addStarters(state); save(state); }
-          return state;
-        }
-      }
-    } catch (e) {
-      console.warn('Could not load saved plan, starting fresh.', e);
-    }
-    return fresh();
+  // Plans saved before newer starter templates existed get them once.
+  function upgrade(state) {
+    if (state.starters < STARTER_VERSION) addStarters(state);
+    return state;
   }
 
+  // Returns { state, problem, raw }. When stored data exists but cannot be read, `problem` is set,
+  // the raw text is kept under a separate key, and the caller must not save over it unasked.
+  function load() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(KEY);
+    } catch (e) {
+      return { state: fresh(), problem: 'Browser storage cannot be read: ' + (e.message || e), raw: null };
+    }
+    if (!raw) return { state: fresh(), problem: null, raw: null };
+    let state = null;
+    try {
+      state = normalize(JSON.parse(raw));
+    } catch (e) { /* handled below */ }
+    if (state) return { state: upgrade(state), problem: null, raw };
+    try { localStorage.setItem(KEY + '.unreadable', raw); } catch (e) { /* best effort */ }
+    return { state: fresh(), problem: 'The stored plan could not be read.', raw };
+  }
+
+  // Returns null on success, otherwise the reason it failed.
   function save(state) {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
-      return true;
+      localStorage.setItem(KEY + '.rev', String(state.rev | 0));
+      return null;
     } catch (e) {
       console.warn('Could not save plan.', e);
-      return false;
+      return e.name === 'QuotaExceededError' ? 'Browser storage is full.' : 'Browser storage refused the save: ' + (e.message || e.name || e);
     }
   }
 
-  return { uid, clone, mondayOf, addDays, isoWeek, weekKey, fresh, load, save, normalize, templatesFile, parseTemplates, addStarters };
+  // What is stored right now, without parsing it: used to notice another tab getting ahead.
+  function peek() {
+    try {
+      return { rev: +localStorage.getItem(KEY + '.rev') || 0, raw: localStorage.getItem(KEY) };
+    } catch (e) {
+      return { rev: 0, raw: null };
+    }
+  }
+
+  return { uid, clone, mondayOf, addDays, isoWeek, weekKey, fresh, load, save, peek, upgrade, KEY, normalize, templatesFile, parseTemplates, racesFile, parseRaces, addStarters };
 })();
 
 if (typeof module !== 'undefined') module.exports = Store;

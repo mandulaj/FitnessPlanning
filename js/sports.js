@@ -4,15 +4,36 @@
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const SEGMENTS = [
-  { label: 'Early morning', short: 'Early', hint: '5–8' },
-  { label: 'Morning', short: 'Morn', hint: '8–11' },
-  { label: 'Lunch', short: 'Lunch', hint: '11–14' },
-  { label: 'Afternoon', short: 'Aft', hint: '14–18' },
-  { label: 'Evening', short: 'Eve', hint: '18–21' },
-  { label: 'Late evening', short: 'Late', hint: '21+' },
+  { label: 'Early morning', short: 'Early', hint: '5–8', from: 5, to: 8 },
+  { label: 'Morning', short: 'Morn', hint: '8–11', from: 8, to: 11 },
+  { label: 'Lunch', short: 'Lunch', hint: '11–14', from: 11, to: 14 },
+  { label: 'Afternoon', short: 'Aft', hint: '14–18', from: 14, to: 18 },
+  { label: 'Evening', short: 'Eve', hint: '18–21', from: 18, to: 21 },
+  { label: 'Late evening', short: 'Late', hint: '21+', from: 21, to: 24 },
 ];
 
 const INTENSITIES = ['easy', 'moderate', 'hard'];
+
+// What happened to a planned session (per dated week).
+const STATUSES = ['done', 'partial', 'skipped'];
+const STATUS_WEIGHT = { done: 1, partial: 0.5, skipped: 0 };
+const RACE_PRIORITIES = ['A', 'B', 'C'];
+// Flags shown per priority: A = main goal, B = important, C = training race.
+const RACE_FLAGS = { A: '⚑⚑⚑', B: '⚑⚑', C: '⚑' };
+
+// Race categories; color follows the matching sport (colors.css).
+const RACE_CATEGORIES = [
+  { id: 'run', label: 'Running', color: 'var(--sport-run)' },
+  { id: 'trail', label: 'Trail running', color: 'var(--sport-trail)' },
+  { id: 'triathlon', label: 'Triathlon', color: 'var(--race-triathlon)' },
+  { id: 'skimo', label: 'Skimo', color: 'var(--sport-ski)' },
+  { id: 'cycling', label: 'Cycling', color: 'var(--sport-cycling)' },
+  { id: 'swim', label: 'Swimming', color: 'var(--sport-swim)' },
+  { id: 'mountaineering', label: 'Mountaineering', color: 'var(--sport-mountaineering)' },
+  { id: 'hiit', label: 'Fitness / HIIT', color: 'var(--sport-hiit)' },
+  { id: 'other', label: 'Other', color: 'var(--race)' },
+];
+const RACE_CATEGORY_BY_ID = Object.fromEntries(RACE_CATEGORIES.map((c) => [c.id, c]));
 
 // metrics: which targets make sense. distUnit: unit the distance is entered and shown in.
 // group: used for grouped weekly totals and for rules (run / swim / bike).
@@ -51,8 +72,12 @@ const GOALS = [
   { id: 'runKm', label: 'Run', hint: 'run + trail + intervals', unit: 'km', round: 1, color: 'var(--sport-run)' },
   { id: 'swimM', label: 'Swim', unit: 'm', round: 100, color: 'var(--sport-swim)' },
   { id: 'bikeKm', label: 'Bike', unit: 'km', round: 5, color: 'var(--sport-cycling)' },
-  { id: 'hours', label: 'Total time', unit: 'h', round: 0.5, color: 'var(--week)' },
+  { id: 'hours', label: 'Total time', unit: 'h', round: 0.5, color: 'var(--goal-time)' },
   { id: 'elevM', label: 'Elevation', unit: 'm', round: 50, color: 'var(--sport-mountaineering)' },
+  // Count goals (not scaled by progression). Without a value the week-type guideline applies (guidelines.js).
+  { id: 'strengthSessions', label: 'Strength sessions', unit: '×', round: 1, color: 'var(--sport-strength)', count: true },
+  { id: 'qualitySessions', label: 'Hard sessions', unit: '×', round: 1, color: 'var(--sport-hiit)', count: true },
+  { id: 'restDays', label: 'Rest / easy days', unit: '×', round: 1, color: 'var(--sport-rest)', count: true },
 ];
 const DEFAULT_PROGRESSION = { enabled: false, pct: 10 }; // +pct % per consecutive week on the same template
 
@@ -69,4 +94,4 @@ const DAY_LOAD = {
   secondShare: 0.3, // second sport gets its own color when its load is at least this share of the top one
 };
 
-if (typeof module !== 'undefined') module.exports = { DAYS, SEGMENTS, INTENSITIES, SPORTS, SPORT_BY_ID, WEEK_TYPES, WEEK_TYPE_BY_ID, GOALS, DEFAULT_PROGRESSION, DAY_LOAD };
+if (typeof module !== 'undefined') module.exports = { DAYS, SEGMENTS, INTENSITIES, STATUSES, STATUS_WEIGHT, RACE_PRIORITIES, RACE_CATEGORIES, RACE_CATEGORY_BY_ID, SPORTS, SPORT_BY_ID, WEEK_TYPES, WEEK_TYPE_BY_ID, GOALS, DEFAULT_PROGRESSION, DAY_LOAD };

@@ -23,6 +23,7 @@
       <button id="next" class="icon" aria-label="Next week">›</button>
       <button id="today">Today</button>
     </div>
+    <button id="nextRace" class="race-chip" title="Go to race week" hidden></button>
     <div id="weekPick" class="week-pick">
       <label>Template <select id="weekTpl"></select></label>
       <label>Week type <select id="weekType"></select></label>
@@ -30,12 +31,19 @@
     <div class="tools">
       <label class="check"><input type="checkbox" id="incOpt"> Count optional</label>
       <button id="resetWeek">Reset to template</button>
+      <button id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+      <button id="redo" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button id="templates">Templates…</button>
+      <button id="plansBtn">Plans…</button>
+      <button id="racesBtn">Races…</button>
+      <button id="storageChip" class="storage-chip plain" title="Storage and history">Browser only</button>
       <button id="export" title="Download everything: templates, weeks, settings">Backup</button>
       <button id="import" title="Replace everything from a backup file">Restore</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
   </header>
+
+  <div id="saveBanner" class="save-banner" role="alert" hidden></div>
 
   <div id="banner" class="banner" hidden>
     <strong>Editing template</strong>
@@ -51,9 +59,15 @@
   </section>
 
   <section id="month" class="month" hidden>
+    <div id="planShelf" class="plan-shelf"></div>
     <div class="board">
       <div id="monthGrid" class="mgrid"></div>
     </div>
+    <section class="panel">
+      <h2>Load trend</h2>
+      <p class="goal-note">Planned load per week, 6 weeks either side of this month. Click a week to open it.</p>
+      <div id="trend" class="trend"></div>
+    </section>
     <section class="panel">
       <h2 id="monthTotalTitle"></h2>
       <div id="monthTiles" class="tiles"></div>
@@ -66,19 +80,22 @@
     </div>
 
     <aside class="side">
-      <section class="panel">
-        <h2>Week summary</h2>
+      <section class="panel" data-collapse="summary">
+        <h2><button type="button" class="collapse-btn" title="Show or hide the breakdown by sport">Week summary</button></h2>
         <div id="tiles" class="tiles"></div>
-        <div id="bySport" class="by-sport"></div>
+        <div id="bySport" class="by-sport collapsible-body"></div>
       </section>
-      <section class="panel">
-        <h2>Weekly goals</h2>
-        <div id="goals" class="goals"></div>
+      <section class="panel" data-collapse="goals">
+        <h2><button type="button" class="collapse-btn" title="Show or hide the goals">Weekly goals</button><span id="goalsBrief" class="brief"></span></h2>
+        <div id="goals" class="goals collapsible-body"></div>
       </section>
       <section class="panel">
         <h2>Suggestions</h2>
         <ul id="warnings" class="warnings"></ul>
-        <button id="restoreDismissed" class="link" hidden></button>
+        <div class="warn-footer">
+          <button id="restoreDismissed" class="link" hidden></button>
+          <button id="unmuteRules" class="link" hidden></button>
+        </div>
       </section>
     </aside>
   </main>
@@ -118,10 +135,18 @@
             <select id="f-seg"></select>
           </label>
           <label>Start time
-            <input id="f-time" type="time">
+            <input id="f-time" type="text" placeholder="HH:MM" inputmode="numeric" maxlength="5" autocomplete="off" title="24-hour time, for example 19:00">
           </label>
         </div>
+        <fieldset class="seg-control" id="f-status">
+          <legend>Status this week</legend>
+          <label><input type="radio" name="status" value=""><span>Open</span></label>
+          <label><input type="radio" name="status" value="done"><span>Done</span></label>
+          <label><input type="radio" name="status" value="partial"><span>Partly</span></label>
+          <label><input type="radio" name="status" value="skipped"><span>Skipped</span></label>
+        </fieldset>
         <label class="check"><input type="checkbox" id="f-optional"> Optional session (not counted unless “Count optional” is on)</label>
+        <label class="check"><input type="checkbox" id="f-locked"> Locked: fixed appointment, cannot be dragged</label>
         <label>Notes
           <textarea id="f-notes" rows="2"></textarea>
         </label>
@@ -150,9 +175,49 @@
     </div>
   </dialog>
 
+  <dialog id="plans">
+    <h2>Training plans</h2>
+    <ul id="planList" class="tpl-list"></ul>
+    <div id="planForm" class="plan-form" hidden></div>
+    <div class="actions">
+      <button type="button" id="planAdd">New plan</button>
+      <span class="spacer"></span>
+      <button type="button" id="plansClose" class="primary">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="storage">
+    <h2>Storage</h2>
+    <div id="storageWhere"></div>
+    <h3>History</h3>
+    <p class="goal-note">Automatic copies kept in this browser. They protect against mistakes; a linked file or “Backup” protects against losing the browser data.</p>
+    <ul id="storageHistory" class="snap-list"></ul>
+    <div class="actions">
+      <span class="spacer"></span>
+      <button type="button" id="storageClose" class="primary">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="races">
+    <h2>Races</h2>
+    <div id="raceSort" class="sort-bar" hidden></div>
+    <ul id="raceList" class="tpl-list"></ul>
+    <div class="actions">
+      <button type="button" id="raceAdd">Add race</button>
+      <button type="button" id="raceImport">Import…</button>
+      <button type="button" id="raceExport">Export</button>
+      <input type="file" id="raceImportFile" accept="application/json,.json" multiple hidden>
+      <span class="spacer"></span>
+      <button type="button" id="racesClose" class="primary">Close</button>
+    </div>
+  </dialog>
+
   <script src="js/sports.js"></script>
+  <script src="js/guidelines.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/persist.js"></script>
   <script src="js/rules.js"></script>
+  <script src="js/trend.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
