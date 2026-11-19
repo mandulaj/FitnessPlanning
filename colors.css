@@ -1,0 +1,34 @@
+/* All colors that carry meaning live here. Change a value, reload the page. */
+
+:root {
+  /* ---- sports (Coros-like) ---- */
+  --sport-run: #F5C518;
+  --sport-trail: #F59E0B;
+  --sport-intervals: #F5C518;
+  --sport-cycling: #22C55E;
+  --sport-swim: #3B82F6;
+  --sport-strength: #D14FC8;
+  --sport-hiit: #F43F7A;
+  --sport-ski: #38BDF8;
+  --sport-mountaineering: #14B8A6;
+  --sport-climbing: #06B6D4;
+  --sport-dancing: #8B5CF6;
+  --sport-rest: #9CA3AF;
+
+  /* ---- week types (Coros training phases) ---- */
+  --week-prep: #EAB308;        /* Preparation — yellow */
+  --week-base: #22C55E;        /* Base — green */
+  --week-build: #38BDF8;       /* Build — light blue */
+  --week-peak: #1D4ED8;        /* Peak — dark blue */
+  --week-race: #9333EA;        /* Race — purple */
+  --week-transition: #9CA3AF;  /* Transition — gray */
+
+  /* ---- day load row ---- */
+  --load-rest: #E3E5EA;        /* rest / easy day, and what light training days fade towards */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --load-rest: #2A2E37;
+  }
+}

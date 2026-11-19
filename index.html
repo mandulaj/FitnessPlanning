@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Training Week</title>
+  <link rel="stylesheet" href="colors.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Training plan</h1>
+    <div class="view-toggle" role="group" aria-label="View">
+      <button id="viewWeek">Week</button>
+      <button id="viewMonth">Month</button>
+    </div>
+    <div class="nav">
+      <button id="prev" class="icon" aria-label="Previous week">‹</button>
+      <div class="week-label">
+        <strong id="weekLabel"></strong>
+        <span id="weekStatus"></span>
+      </div>
+      <button id="next" class="icon" aria-label="Next week">›</button>
+      <button id="today">Today</button>
+    </div>
+    <div id="weekPick" class="week-pick">
+      <label>Template <select id="weekTpl"></select></label>
+      <label>Week type <select id="weekType"></select></label>
+    </div>
+    <div class="tools">
+      <label class="check"><input type="checkbox" id="incOpt"> Count optional</label>
+      <button id="resetWeek">Reset to template</button>
+      <button id="templates">Templates…</button>
+      <button id="export" title="Download everything: templates, weeks, settings">Backup</button>
+      <button id="import" title="Replace everything from a backup file">Restore</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden>
+    <strong>Editing template</strong>
+    <label>Name <input id="tplName" type="text" maxlength="60" autocomplete="off"></label>
+    <label>Week type <select id="tplType"></select></label>
+    <span class="banner-note">Weeks that use it and were not changed follow along.</span>
+    <button id="tplDone" class="primary">Done</button>
+  </div>
+
+  <section class="palette" aria-label="Sports">
+    <span class="palette-hint">Drag onto the week:</span>
+    <div id="palette" class="chips"></div>
+  </section>
+
+  <section id="month" class="month" hidden>
+    <div class="board">
+      <div id="monthGrid" class="mgrid"></div>
+    </div>
+    <section class="panel">
+      <h2 id="monthTotalTitle"></h2>
+      <div id="monthTiles" class="tiles"></div>
+    </section>
+  </section>
+
+  <main class="layout">
+    <div class="board">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <aside class="side">
+      <section class="panel">
+        <h2>Week summary</h2>
+        <div id="tiles" class="tiles"></div>
+        <div id="bySport" class="by-sport"></div>
+      </section>
+      <section class="panel">
+        <h2>Weekly goals</h2>
+        <div id="goals" class="goals"></div>
+      </section>
+      <section class="panel">
+        <h2>Suggestions</h2>
+        <ul id="warnings" class="warnings"></ul>
+        <button id="restoreDismissed" class="link" hidden></button>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="editor">
+    <form id="editorForm">
+      <h2 id="editorTitle">Session</h2>
+      <div class="fields">
+        <label>Sport
+          <select id="f-sport"></select>
+        </label>
+        <label>Title
+          <input id="f-title" type="text" placeholder="Optional, e.g. Uetliberg" autocomplete="off">
+        </label>
+        <fieldset class="seg-control">
+          <legend>Intensity</legend>
+          <label><input type="radio" name="intensity" value="easy"><span>Easy</span></label>
+          <label><input type="radio" name="intensity" value="moderate"><span>Moderate</span></label>
+          <label><input type="radio" name="intensity" value="hard"><span>Hard</span></label>
+        </fieldset>
+        <div class="row">
+          <label data-metric="duration">Duration (min)
+            <input id="f-duration" type="number" min="0" step="5" inputmode="numeric">
+          </label>
+          <label data-metric="distance"><span id="f-distance-label">Distance (km)</span>
+            <input id="f-distance" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label data-metric="elevation">Elevation (m)
+            <input id="f-elevation" type="number" min="0" step="50" inputmode="numeric">
+          </label>
+        </div>
+        <div class="row">
+          <label>Day
+            <select id="f-day"></select>
+          </label>
+          <label>Segment
+            <select id="f-seg"></select>
+          </label>
+          <label>Start time
+            <input id="f-time" type="time">
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="f-optional"> Optional session (not counted unless “Count optional” is on)</label>
+        <label>Notes
+          <textarea id="f-notes" rows="2"></textarea>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="f-delete" class="danger">Delete</button>
+        <button type="button" id="f-duplicate">Duplicate</button>
+        <span class="spacer"></span>
+        <button type="button" id="f-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="manager">
+    <h2>Templates</h2>
+    <ul id="tplList" class="tpl-list"></ul>
+    <div class="actions">
+      <button type="button" id="tplNew">New template</button>
+      <button type="button" id="tplImport">Import…</button>
+      <button type="button" id="tplExportAll">Export all</button>
+      <button type="button" id="tplStarters" title="Add back any missing built-in templates">Add starters</button>
+      <input type="file" id="tplImportFile" accept="application/json,.json" multiple hidden>
+      <span class="spacer"></span>
+      <button type="button" id="mgrClose" class="primary">Close</button>
+    </div>
+  </dialog>
+
+  <script src="js/sports.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
