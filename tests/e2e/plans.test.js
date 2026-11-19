@@ -132,7 +132,7 @@ test('races: flags by priority, category colour, sorting, export and import', as
     { id: '3', name: 'Parkrun', date: d(4), priority: 'C', category: 'run' } ]; }`);
   assert.deepEqual(await page.texts('.race-tag'), ['⚑ Parkrun', '⚑⚑ tune-up 10k', '⚑⚑⚑ Main ultra']);
   assert.match(await page.ev(`document.querySelector('.race-tag').style.cssText`), /--sport-run/);
-  assert.match(await page.text('#nextRace'), /^⚑ Parkrun · C · /);
+  assert.match(await page.text('#nextRace'), /^⚑⚑⚑ Main ultra · A · /, 'chip shows the A race, not the nearer C race');
 
   await page.click('#racesBtn');
   const order = () => page.ev(`[...document.querySelectorAll('.race-row')].map((r) => r.querySelector('input').value).join(',')`);
@@ -169,6 +169,53 @@ test('dates are entered and shown as YYYY/MM/DD whatever the browser language', 
   assert.deepEqual(await type('2031-3-7'), ['2031/03/07', true, '2031-03-07']);
   assert.deepEqual(await type('02/28/2031'), ['02/28/2031', false, '2031-03-07'], 'US order refused, value kept');
   assert.deepEqual(await type('2031/02/30'), ['2031/02/30', false, '2031-03-07'], 'impossible date refused');
+});
+
+
+test('a week hidden under a plan is pointed out in week and month view', async () => {
+  await page.fresh();
+  await page.set('#weekType', 'build');
+  assert.equal(await page.ev(`document.querySelector('#hiddenNote').hidden`), true);
+  await page.click('#plansBtn');
+  await page.click('#planAdd');
+  await weeks(2);
+  await create();
+  await page.click('#plansClose');
+  assert.equal(await page.text('#hiddenNote'), 'Under this plan, kept: Build week (Build)');
+  await page.click('#viewMonth');
+  assert.deepEqual(await page.texts('.mweek-note.hidden-note'), ['hides: Build week (Build)']);
+});
+
+test('rebuild adapts a plan to races added later and keeps edits', async () => {
+  await page.fresh();
+  await page.click('#plansBtn');
+  await page.click('#planAdd');
+  await weeks(6);
+  await create();
+  await page.click('#plansClose');
+  // Mark something done in week 1, then add an A race at the end of week 6.
+  await page.ev(`document.querySelector('.act .status-btn').click()`);
+  await page.wait();
+  await page.ev(`(() => { const s = JSON.parse(localStorage.getItem('fitnessplan.v1')); s.races = [{ id: 'a', name: 'Late entry', date: ${dayExpr(5 * 7 + 6)}, priority: 'A', category: 'run' }]; s.rev += 1; localStorage.setItem('fitnessplan.v1', JSON.stringify(s)); localStorage.setItem('fitnessplan.v1.rev', String(s.rev)); })()`);
+  await page.reload();
+  await page.click('#plansBtn');
+  await page.ev(`${el.byText('.plan-row button', 'Rebuild')}.click()`);
+  await page.wait(200);
+  const s = await page.state();
+  const names = s.plans[0].weeks.map((w) => s.templates.find((t) => t.id === w.templateId).name);
+  assert.deepEqual(names.slice(-2), ['Peak', 'Race (Taper)']);
+  assert.deepEqual(Object.values(s.plans[0].weeks[0].status), ['done'], 'done mark kept');
+  await page.ev(`${el.byText('.plan-row button', 'Rebuild')}.click()`);
+  await page.wait(200);
+  assert.match(await page.ev(`window.__alert`), /already matches/);
+});
+
+test('header chip shows the next A race, earlier races in its tooltip', async () => {
+  await page.seed(`(s) => { const d = (n) => ${dayExpr('n')}; s.races = [
+    { id: '1', name: 'Parkrun', date: d(8), priority: 'C', category: 'run' },
+    { id: '2', name: 'Main ultra', date: d(40), priority: 'A', category: 'trail' } ]; }`);
+  assert.match(await page.text('#nextRace'), /^⚑⚑⚑ Main ultra · A · in \d+ days$/);
+  assert.match(await page.ev(`document.querySelector('#nextRace').title`), /Before it: Parkrun \(C, \d{4}\/\d\d\/\d\d\)/);
 });
 
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

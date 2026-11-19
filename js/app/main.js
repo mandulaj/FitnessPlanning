@@ -4,6 +4,33 @@
 
 'use strict';
 
+// ---------- copy / paste a week ----------
+let weekClipboard = null; // { label, sessions }
+
+function copyWeek() {
+  weekClipboard = { label: $('#weekLabel').textContent.split(' · ')[0], sessions: Store.clone(viewList()) };
+  render();
+}
+
+function pasteWeek() {
+  if (!weekClipboard) return;
+  const existing = viewList().length;
+  const replace = !existing || confirm(`This week has ${existing} session${existing === 1 ? '' : 's'}.\n\nOK: replace them with the ${weekClipboard.sessions.length} copied from ${weekClipboard.label}.\nCancel: keep them and add the copied ones.`);
+  const list = editList();
+  if (replace) {
+    list.length = 0;
+    if (!editingTpl) write(viewKey(), 'status', null);
+  }
+  for (const session of weekClipboard.sessions) list.push({ ...session, id: Store.uid() });
+  // Renumber positions inside each cell.
+  const perCell = {};
+  for (const a of [...list].sort((a, b) => a.day - b.day || a.segment - b.segment || byOrder(a, b))) {
+    const cell = `${a.day}-${a.segment}`;
+    a.order = perCell[cell] = (perCell[cell] ?? -1) + 1;
+  }
+  commit();
+}
+
 // ---------- header actions ----------
 function initHeader() {
   $('#palette').replaceChildren(
@@ -56,6 +83,8 @@ function initHeader() {
     commit();
   });
 
+  $('#copyWeek').addEventListener('click', copyWeek);
+  $('#pasteWeek').addEventListener('click', pasteWeek);
   $('#undo').addEventListener('click', undo);
   $('#redo').addEventListener('click', redo);
   $('#unmuteRules').addEventListener('click', () => {

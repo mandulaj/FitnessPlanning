@@ -118,6 +118,31 @@ function renderPlanForm() {
   ].filter(Boolean));
 }
 
+// Recompute a plan's week structure from the races now in the calendar. Edited sessions and done
+// marks stay with their weeks; only template and type change.
+function rebuildPlan(plan) {
+  const start = parseDate(plan.start);
+  const n = plan.weeks.length;
+  const lastMonday = Store.addDays(start, 7 * (n - 1));
+  const target = state.races
+    .filter((r) => { const off = dayDiff(raceDate(r), lastMonday); return off >= 0 && off <= 6; })
+    .sort((a, b) => a.priority.localeCompare(b.priority))[0];
+  const next = planStructure(start, n, target ? target.id : '');
+  const label = (week) => { const tpl = tplById(week.templateId); return tpl ? tpl.name : week.type ? typeById(week.type).label : 'empty'; };
+  const changes = next.map((x, i) => ({ i, from: label(plan.weeks[i]), to: label(x.week) })).filter((c) => c.from !== c.to);
+  if (!changes.length) return alert(`“${plan.name}” already matches the races in the calendar.`);
+  const text = changes.map((c) => `Week ${c.i + 1}: ${c.from} → ${c.to}`).join('\n');
+  if (!confirm(`Rebuild “${plan.name}” around the races now in the calendar?\n\n${text}\n\nSessions you edited and done marks stay as they are.`)) return;
+  safety(`Before rebuilding plan “${plan.name}”`);
+  next.forEach((x, i) => {
+    const week = plan.weeks[i];
+    delete week.templateId;
+    delete week.type;
+    Object.assign(week, x.week);
+  });
+  commit();
+}
+
 function uniquePlanName(name) {
   const taken = new Set(state.plans.map((p) => p.name));
   if (!taken.has(name)) return name;
@@ -174,6 +199,7 @@ function renderPlans() {
                   onchange: (iso) => shift(dayDiff(Store.mondayOf(parseDate(iso)), start) / 7) })),
               h('button', { type: 'button', title: 'One week earlier', onclick: () => shift(-1) }, '← week'),
               h('button', { type: 'button', title: 'One week later', onclick: () => shift(1) }, 'week →'),
+              h('button', { type: 'button', title: 'Recompute the week types from the races now in the calendar', onclick: () => rebuildPlan(plan) }, 'Rebuild'),
               h('button', { type: 'button', onclick: () => { $('#plans').close(); view = 'month'; monthCursor = monthOf(start); render(); } }, 'Show'),
               h('button', { type: 'button', class: 'danger', onclick: () => {
                 if (!confirm(`Delete plan “${plan.name}”? Sessions edited and done marks set inside the plan are deleted with it. Whatever was in those weeks before the plan shows again.`)) return;

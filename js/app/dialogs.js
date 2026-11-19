@@ -101,12 +101,15 @@ function initManager() {
 function renderNextRace() {
   const chip = $('#nextRace');
   const today = startOfDay(new Date());
-  const next = state.races.map((r) => ({ r, date: raceDate(r) })).filter((x) => x.date >= today).sort((a, b) => a.date - b.date)[0];
+  const upcoming = state.races.map((r) => ({ r, date: raceDate(r) })).filter((x) => x.date >= today).sort((a, b) => a.date - b.date);
+  // The main goal matters most: next A race if there is one, otherwise whatever comes next.
+  const next = upcoming.find((x) => x.r.priority === 'A') || upcoming[0];
   chip.hidden = !next || !!editingTpl;
   if (!next) return;
   const days = dayDiff(next.date, today);
   chip.style.setProperty('--c', raceCat(next.r).color);
-  chip.title = `${raceCat(next.r).label} race — go to race week`;
+  const sooner = upcoming.filter((x) => x.date < next.date);
+  chip.title = `${raceCat(next.r).label} race — go to race week` + (sooner.length ? `\nBefore it: ${sooner.map((x) => `${x.r.name} (${x.r.priority}, ${fmtDate(x.r.date)})`).join(', ')}` : '');
   chip.replaceChildren(raceFlags(next.r), ` ${next.r.name} · ${next.r.priority} · ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}`);
   chip.onclick = () => openWeek(Store.mondayOf(next.date));
 }

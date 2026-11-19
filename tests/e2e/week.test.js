@@ -168,4 +168,27 @@ test('share of time: sorted biggest first in bars and pie, tooltip on hover', as
   assert.deepEqual(await shares(), bars);
 });
 
+
+test('copy a week and paste it onto another: replace or add', async () => {
+  await page.fresh();
+  assert.equal(await page.ev(`document.querySelector('#pasteWeek').disabled`), true);
+  await useTemplate('Base Running');
+  await page.click('#copyWeek');
+  await page.click('#next');
+  await page.click('#pasteWeek');
+  assert.equal(await header(), 'Unplanned week · own sessions | 17');
+  assert.deepEqual(await titles(1, 3), ['Intervals', 'Dancing class'], 'order inside a cell kept');
+  // Pasting again onto a week with sessions: confirm() is stubbed to OK, so it replaces.
+  await page.click('#pasteWeek');
+  assert.equal(await page.count('.act'), 17);
+  await page.ev(`window.confirm = () => false`);
+  await page.click('#pasteWeek');
+  assert.equal(await page.count('.act'), 34, 'Cancel adds instead');
+  await page.ev(`window.confirm = () => true`);
+  const ids = await page.ev(`[...document.querySelectorAll('.act')].map((e) => e.dataset.id)`);
+  assert.equal(new Set(ids).size, 34, 'pasted sessions get their own ids');
+  await page.click('#prev');
+  assert.match(await header(), /follows Base Running \| 17/, 'source week untouched');
+});
+
 test('no page errors', () => { assert.deepEqual(page.errors, []); });

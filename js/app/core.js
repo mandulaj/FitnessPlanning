@@ -196,6 +196,17 @@ function viewList() {
   return weekList(viewKey());
 }
 
+// What a plan is covering up in this week (set by hand before the plan was laid over it), or null.
+function hiddenUnder(key) {
+  if (!planAt(key)) return null;
+  const meta = state.weekMeta[key] || {};
+  const tpl = tplById(meta.templateId);
+  if (tpl) return `${typeById(meta.type || tpl.type).label} week (${tpl.name})`;
+  if (state.weeks[key]) return 'own sessions';
+  if (meta.type) return `${typeById(meta.type).label} week`;
+  return null;
+}
+
 // List to mutate. A dated week becomes its own copy of its template on first change.
 function editList() {
   if (editingTpl) return tplById(editingTpl).activities;
@@ -380,6 +391,12 @@ function renderHeader() {
   const inPlan = editingTpl ? null : planAt(Store.weekKey(cursor));
   $('#weekStatus').textContent = editingTpl ? `${type.label} week` : (tpl ? `${type.label} week · ${isCustomWeek() ? 'customised from' : 'follows'} ${tplName}` : `${type.label} week · ${isCustomWeek() ? 'own sessions' : 'empty'}`) + (inPlan ? ` · ${inPlan.plan.name} ${inPlan.index + 1}/${inPlan.plan.weeks.length}` : '');
   $('#weekStatus').title = $('#weekStatus').textContent;
+  const hidden = editingTpl ? null : hiddenUnder(Store.weekKey(cursor));
+  $('#hiddenNote').hidden = !hidden;
+  $('#hiddenNote').textContent = hidden ? `Under this plan, kept: ${hidden}` : '';
+  $('#copyWeek').disabled = false;
+  $('#pasteWeek').disabled = !weekClipboard;
+  $('#pasteWeek').title = weekClipboard ? `Paste sessions copied from ${weekClipboard.label}` : 'Copy a week first';
   for (const id of ['prev', 'next', 'today']) $('#' + id).disabled = !!editingTpl;
 
   $('#weekPick').hidden = !!editingTpl;

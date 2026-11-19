@@ -27,10 +27,13 @@
     <div id="weekPick" class="week-pick">
       <label>Template <select id="weekTpl"></select></label>
       <label>Week type <select id="weekType"></select></label>
+      <span id="hiddenNote" class="hidden-note" hidden></span>
     </div>
     <div class="tools">
       <label class="check"><input type="checkbox" id="incOpt"> Count optional</label>
       <button id="resetWeek">Reset to template</button>
+      <button id="copyWeek" title="Copy the sessions of this week">Copy week</button>
+      <button id="pasteWeek" disabled>Paste</button>
       <button id="undo" class="icon" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
       <button id="redo" class="icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
       <button id="templates">Templates…</button>

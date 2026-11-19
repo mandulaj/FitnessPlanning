@@ -17,7 +17,8 @@ function renderMonthHeader() {
   $('#weekLabel').textContent = monthCursor.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   $('#weekStatus').textContent = `${monthWeeks().length} weeks`;
   for (const id of ['prev', 'next', 'today']) $('#' + id).disabled = false;
-  $('#weekPick').hidden = $('#resetWeek').hidden = $('#banner').hidden = true;
+  $('#weekPick').hidden = $('#resetWeek').hidden = $('#banner').hidden = $('#hiddenNote').hidden = true;
+  $('#copyWeek').disabled = $('#pasteWeek').disabled = true;
   $('#incOpt').checked = state.settings.includeOptional;
 }
 // Planned totals, shown as "planned / goal" where the week has a goal.
@@ -78,7 +79,8 @@ function renderMonth() {
           h('span', {}, `${dayMonth(monday)} – ${dayMonth(Store.addDays(monday, 6))}`)),
         typeSel,
         tplSel,
-        read(key, 'activities') && h('span', { class: 'mweek-note' }, tpl ? 'customised' : 'own sessions'))
+        read(key, 'activities') && h('span', { class: 'mweek-note' }, tpl ? 'customised' : 'own sessions'),
+        hiddenUnder(key) && h('span', { class: 'mweek-note hidden-note', title: 'Set by hand before the plan covered this week. Shows again when the plan moves away.' }, `hides: ${hiddenUnder(key)}`))
     );
 
     for (let d = 0; d < 7; d++) {
