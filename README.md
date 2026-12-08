@@ -4,7 +4,7 @@ Week and month planner for multi-sport training. Static page: no server, no buil
 
 ## Use
 
-Open `index.html` in a Chromium-based browser (Chromium, Chrome, Edge, Brave).
+Open the live page at https://mandulaj.github.io/FitnessPlanning/ or open `index.html` locally in a Chromium-based browser (Chromium, Chrome, Edge, Brave).
 
 **Keep your data safe.** Click the storage chip in the header ("Browser only") and choose "Save to a new file…". From then on every change is written to that JSON file as well as kept in the browser. After a browser restart one click on "Reconnect" may be needed. Without a linked file the plan lives only in this browser profile.
 
